@@ -1,0 +1,14 @@
+# Apptainer recipe. HPC3 can't build from a recipe without a ticket (KB skill note), so build this
+# on your own Linux machine (or a cloud VM) with `apptainer build p2h.sif hpc3/p2h.def`, copy the .sif
+# to /pub/$USER/, or skip the recipe and use: apptainer pull p2h.sif docker://python:3.12-slim
+# then pip install into a venv on /pub (see datagen_array.sbatch).
+Bootstrap: docker
+From: python:3.12-slim
+
+%post
+    apt-get update && apt-get install -y --no-install-recommends libegl1 libgl1 libgomp1 graphviz && rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest
+
+%environment
+    export MUJOCO_GL=egl
+    export PYTHONUNBUFFERED=1

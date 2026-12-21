@@ -1,0 +1,16 @@
+[1/16] passed=True 8.6s  build a 3D-printable simple gripper, objects up to 70 mm, 300 g
+[2/16] passed=True 13.4s  build a 3D-printable pincer gripper, objects up to 60 mm, 200 g, using SCS0009 bus servos
+[3/16] passed=True 9.4s  make me a cheap two-finger gripper: max object 60 mm, payload 100 g, STS3215, under $30
+[4/16] passed=True 10.1s  design a simple gripper that can lift 30 g objects up to 70 mm wide, MG90S
+[5/16] passed=True 10.4s  I need a two-finger gripper for picking up things around 60 mm across and about 200 g
+[6/16] passed=True 9.6s  I need a pincer gripper for picking up things around 60 mm across and about 150 g
+[7/16] passed=True 8.6s  make me a cheap pincer gripper: max object 50 mm, payload 30 g, using SCS0009 bus servos
+[8/16] passed=True 8.3s  make me a cheap two-finger gripper: max object 80 mm, payload 80 g, STS3215
+[9/16] passed=True 8.6s  build a 3D-printable small claw gripper, objects up to 70 mm, 100 g, STS3215
+[10/16] passed=True 14.5s  make me a cheap simple gripper: max object 80 mm, payload 300 g, using SCS0009 bus servos
+[11/16] passed=True 8.3s  build a 3D-printable small claw gripper, objects up to 30 mm, 100 g, STS3215
+[12/16] passed=True 9.9s  make me a cheap small claw gripper: max object 60 mm, payload 200 g
+[13/16] passed=True 9.1s  I need a pincer gripper for picking up things around 80 mm across and about 50 g
+[14/16] passed=True 11.2s  make me a cheap simple gripper: max object 60 mm, payload 150 g, MG90S, under $60
+[15/16] passed=True 8.0s  build a 3D-printable two-finger gripper, objects up to 60 mm, 300 g, STS3215
+[16/16] passed=True 12.0s  build a 3D-printable two-finger gripper, objects up to 60 mm, 300 g, MG90S, under $40

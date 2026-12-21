@@ -1,0 +1,225 @@
+{
+  "_note": "Prices and stock read on the listed pages on 2026-12-21 (some pages were served as stored copies dated in the field 'read'). Fields marked est are not from a datasheet: measure before printing. Prices change; the agent re-checks them at run time when a live source is configured. Continuous usable torque = min(50% of stall, rated torque where the vendor gives one).",
+  "servos": {
+    "MG90S": {
+      "kind": "pwm",
+      "mpn": "MG90S (Waveshare SKU 15024)",
+      "price_usd": 2.59,
+      "qty_break": {
+        "10": 2.3
+      },
+      "source": "https://waveshare.com/MG90S-Servo.htm",
+      "read": "2026-12-21",
+      "stock": "listed",
+      "stall_kgcm": {
+        "4.8": 1.8,
+        "6.0": 2.2
+      },
+      "speed_s_per_60": {
+        "4.8": 0.11,
+        "6.0": 0.09
+      },
+      "volt_range": [
+        4.8,
+        6.0
+      ],
+      "mass_g": 12.2,
+      "range_deg": 180,
+      "body_mm": [
+        22.8,
+        12.2,
+        22.7
+      ],
+      "overall_h_mm": 28.5,
+      "tab_len_mm": 32.5,
+      "tab_thk_mm": 2.5,
+      "tab_z_from_bottom_mm": 18.0,
+      "tab_hole_spacing_mm": 27.5,
+      "shaft_offset_mm": 5.4,
+      "shaft_boss_h_mm": 5.8,
+      "stall_current_a_est": 0.75,
+      "est_fields": [
+        "body height 22.7",
+        "tab_*",
+        "shaft_offset_mm",
+        "shaft_boss_h_mm",
+        "stall_current_a_est"
+      ],
+      "stall_sources": {
+        "conservative (used)": {
+          "4.8": 1.8,
+          "6.0": 2.2,
+          "source": "MG90 spec sheet hosted at w3.braude.ac.il/wp-content/uploads/2021/03/MG90.pdf and servodatabase.com (25.00 / 30.55 oz-in), read 2026-12-21"
+        },
+        "Waveshare listing": {
+          "4.8": 2.0,
+          "6.0": 2.8,
+          "source": "https://waveshare.com/MG90S-Servo.htm"
+        }
+      },
+      "note": "Two sources disagree; the pipeline uses the lower figures."
+    },
+    "SCS0009": {
+      "kind": "ttl_bus",
+      "mpn": "Feetech SCS0009",
+      "price_usd": 15.99,
+      "source": "https://openelab.com/products/feetech-scs0009-ultra-compact-servo",
+      "read": "2026-12-21",
+      "stock": "sold out, pre-order ships in 10-20 working days",
+      "stall_kgcm": {
+        "6.0": 2.3
+      },
+      "rated_kgcm": 0.75,
+      "gear_ratio": 416,
+      "volt_range": [
+        4.0,
+        7.4
+      ],
+      "resolution_steps": 1024,
+      "range_deg": 300,
+      "feedback": [
+        "position",
+        "speed",
+        "voltage",
+        "current",
+        "temperature",
+        "load"
+      ],
+      "body_mm": [
+        23.2,
+        12.1,
+        21.0
+      ],
+      "overall_h_mm": 25.25,
+      "tab_len_mm": 32.0,
+      "tab_thk_mm": 2.2,
+      "tab_z_from_bottom_mm": 16.5,
+      "tab_hole_spacing_mm": 27.0,
+      "shaft_offset_mm": 5.5,
+      "shaft_boss_h_mm": 4.25,
+      "mass_g": 10.5,
+      "stall_current_a_est": 0.7,
+      "est_fields": [
+        "body height 21.0",
+        "tab_*",
+        "shaft_offset_mm",
+        "mass_g",
+        "stall_current_a_est"
+      ]
+    },
+    "STS3215": {
+      "kind": "ttl_bus",
+      "mpn": "Feetech STS3215 7.4V 19kg",
+      "price_usd": 20.0,
+      "source": "https://www.seeedstudio.com/STS3215-19kg-cm-7-4V-Serial-Servo-p-6338.html",
+      "read": "2026-12-21",
+      "stock": "not stated",
+      "stall_kgcm": {
+        "7.4": 19.5
+      },
+      "volt_range": [
+        5.0,
+        8.4
+      ],
+      "resolution_steps": 4096,
+      "range_deg": 360,
+      "body_mm": [
+        45.2,
+        24.7,
+        35.0
+      ],
+      "overall_h_mm": 35.0,
+      "mass_g": 55,
+      "tab_len_mm": 45.2,
+      "tab_thk_mm": 3.0,
+      "tab_z_from_bottom_mm": 20.0,
+      "tab_hole_spacing_mm": 38.0,
+      "shaft_offset_mm": 10.0,
+      "shaft_boss_h_mm": 3.0,
+      "stall_current_a_est": 2.7,
+      "est_fields": [
+        "tab_*",
+        "shaft_offset_mm",
+        "stall_current_a_est",
+        "mass_g from KB"
+      ]
+    }
+  },
+  "controllers": {
+    "XIAO_ESP32C3": {
+      "mpn": "Seeed XIAO ESP32C3 (113991054)",
+      "price_usd": 4.99,
+      "source": "https://cnx-software.com/?p=101082",
+      "read": "2026-12-21 (launch price, 2022 article)",
+      "for": "pwm",
+      "logic_v": 3.3,
+      "pwm_pins": 11
+    },
+    "WAVESHARE_BUS_SERVO_A": {
+      "mpn": "Waveshare Bus Servo Adapter (A), SKU 25514",
+      "price_usd": 4.99,
+      "source": "https://waveshare.com/bus-servo-adapter-a.htm",
+      "read": "2026-12-21",
+      "for": "ttl_bus",
+      "note": "USB-C or UART; input voltage must match servo voltage; ST and SC series, do not mix"
+    },
+    "PCA9685_ADAFRUIT": {
+      "mpn": "Adafruit 815",
+      "price_usd": 14.95,
+      "source": "https://www.adafruit.com/product/815",
+      "read": "2026-12-21 (stored copy Oct 26)",
+      "stock": "out of stock",
+      "for": "pwm_many"
+    }
+  },
+  "power": {
+    "PSU_5V_4A": {
+      "mpn": "Adafruit 1466, 5 V 4 A, 5.5x2.1 mm plug",
+      "price_usd": 14.95,
+      "source": "https://www.adafruit.com/products/1466",
+      "read": "2026-12-21",
+      "stock": "out of stock",
+      "v": 5.0,
+      "a": 4.0
+    },
+    "DC_JACK_5521": {
+      "mpn": "5.5x2.1 mm panel DC jack with screw terminals",
+      "price_usd": 1.5,
+      "source": null,
+      "read": null,
+      "price_is_estimate": true
+    }
+  },
+  "hardware": {
+    "M2_KIT": {
+      "mpn": "M2 socket-head screw + nut assortment (stainless)",
+      "price_usd": 10.0,
+      "source": null,
+      "price_is_estimate": true,
+      "note": "any M2 kit with 4-12 mm lengths"
+    },
+    "DUPONT_WIRES": {
+      "mpn": "Female-female jumper wires, 20 pcs",
+      "price_usd": 3.0,
+      "source": null,
+      "price_is_estimate": true
+    }
+  },
+  "materials": {
+    "PLA": {
+      "mpn": "Polymaker PolyLite PLA 1.75 mm, 1 kg",
+      "price_usd_per_kg": 19.99,
+      "density_g_cm3": 1.24,
+      "source": "https://www.matterhackers.com/store/c/3d-printer-filament/polymaker-pla-filament",
+      "read": "2026-12-21"
+    },
+    "TPU95A": {
+      "mpn": "Anycubic TPU 95A 1.75 mm, 1 kg",
+      "price_usd_per_kg": 23.99,
+      "density_g_cm3": 1.21,
+      "source": "https://store.anycubic.com/collections/materials/products/tpu-filament",
+      "read": "2026-12-21",
+      "note": "sale price; regular $54.99"
+    }
+  }
+}

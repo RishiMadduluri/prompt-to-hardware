@@ -1,0 +1,23 @@
+graph wiring {
+  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
+  psu [label="5 V >= 2 A supply\n(match servo voltage)", fillcolor="#fde8c8"];
+  drv [label="Waveshare Bus Servo Adapter (A)\njumper: USB mode"];
+  pc [label="Computer (USB-C)"];
+  pc -- drv; psu -- drv [label="DC in"];
+  S0 [label="SCS0009 ID 1"];
+  drv -- S0 [label="3-pin bus (GND, V+, data)"];
+  S1 [label="SCS0009 ID 2"];
+  S0 -- S1 [label="3-pin bus (GND, V+, data)"];
+  S2 [label="SCS0009 ID 3"];
+  S1 -- S2 [label="3-pin bus (GND, V+, data)"];
+  S3 [label="SCS0009 ID 4"];
+  S2 -- S3 [label="3-pin bus (GND, V+, data)"];
+  S4 [label="SCS0009 ID 5"];
+  S3 -- S4 [label="3-pin bus (GND, V+, data)"];
+  S5 [label="SCS0009 ID 6"];
+  S4 -- S5 [label="3-pin bus (GND, V+, data)"];
+  S6 [label="SCS0009 ID 7"];
+  S5 -- S6 [label="3-pin bus (GND, V+, data)"];
+  S7 [label="SCS0009 ID 8"];
+  S6 -- S7 [label="3-pin bus (GND, V+, data)"];
+}

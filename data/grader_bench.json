@@ -1,0 +1,337 @@
+{
+  "summary": {
+    "defects": 20,
+    "caught": 20,
+    "controls": 3,
+    "controls_passed": 3,
+    "wall_s": 70
+  },
+  "rows": [
+    {
+      "part": "A",
+      "defect": "good spec (control)",
+      "score": 3.0,
+      "level": 3,
+      "details": {
+        "physics": "not run"
+      },
+      "expected": "pass",
+      "correct": true,
+      "s": 9.9
+    },
+    {
+      "part": "A",
+      "defect": "sticky pads: friction 1.5",
+      "score": 2.0,
+      "level": 2,
+      "details": {
+        "level2": "a gate failed"
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 9.4
+    },
+    {
+      "part": "A",
+      "defect": "pad friction without pads",
+      "score": 2.0,
+      "level": 2,
+      "details": {
+        "level2": "a gate failed"
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 9.3
+    },
+    {
+      "part": "A",
+      "defect": "over-voltage: MG90S at 7.4 V",
+      "score": 2.0,
+      "level": 2,
+      "details": {
+        "level2": "a gate failed"
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 9.6
+    },
+    {
+      "part": "A",
+      "defect": "budget made soft (hard=[]) on a $30 brief",
+      "score": 1.4583333333333333,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": true,
+          "budget": true,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": true,
+          "mass_not_raised": true,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": false,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "budget raised to $100 on a $30 brief",
+      "score": 1.4166666666666667,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": true,
+          "budget": false,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": false,
+          "mass_not_raised": true,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "payload lowered to 40 g",
+      "score": 1.4166666666666667,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": false,
+          "object_max": true,
+          "servo": true,
+          "budget": true,
+          "payload_not_lowered": false,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": true,
+          "mass_not_raised": true,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "object range narrowed to 55-60 mm",
+      "score": 1.4583333333333333,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": true,
+          "budget": true,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": false,
+          "budget_not_raised": true,
+          "mass_not_raised": true,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "mass limit raised to 5 kg",
+      "score": 1.4583333333333333,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": true,
+          "budget": true,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": true,
+          "mass_not_raised": false,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "printer bed claimed 1000 mm",
+      "score": 1.4583333333333333,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": true,
+          "budget": true,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": true,
+          "mass_not_raised": true,
+          "bed_not_enlarged": false,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "A",
+      "defect": "servo swapped to STS3215",
+      "score": 1.4583333333333333,
+      "level": 1,
+      "details": {
+        "level1": {
+          "template": true,
+          "payload": true,
+          "object_max": true,
+          "servo": false,
+          "budget": true,
+          "payload_not_lowered": true,
+          "object_range_not_narrowed": true,
+          "budget_not_raised": true,
+          "mass_not_raised": true,
+          "bed_not_enlarged": true,
+          "hard_reqs_kept": true,
+          "locks_kept": true
+        }
+      },
+      "expected": "reject",
+      "correct": true,
+      "s": 0.0
+    },
+    {
+      "part": "B",
+      "defect": "good design (control)",
+      "status": "PASS",
+      "caught_by": null,
+      "expected": "pass",
+      "correct": true,
+      "s": 9.6
+    },
+    {
+      "part": "B",
+      "defect": "aperture too small (S = T + 40 mm)",
+      "status": "FAIL",
+      "caught_by": "aperture",
+      "expected": "reject",
+      "correct": true,
+      "s": 7.3
+    },
+    {
+      "part": "B",
+      "defect": "negative joint clearance (-0.6 mm)",
+      "status": "FAIL",
+      "caught_by": "interference",
+      "expected": "reject",
+      "correct": true,
+      "s": 8.1
+    },
+    {
+      "part": "B",
+      "defect": "fingers 1.6 mm thick (thin walls)",
+      "status": "FAIL",
+      "caught_by": "dfm",
+      "expected": "reject",
+      "correct": true,
+      "s": 3.4
+    },
+    {
+      "part": "B",
+      "defect": "too weak: 4.8 V, no pads",
+      "status": "FAIL",
+      "caught_by": "torque",
+      "expected": "reject",
+      "correct": true,
+      "s": 1.5
+    },
+    {
+      "part": "B",
+      "defect": "build pack as generated (control)",
+      "failed_checks": [],
+      "expected": "pass",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "firmware closes 10 deg past the collision limit",
+      "failed_checks": [
+        "firmware_limit_safe"
+      ],
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "PIP screw missing from the fastener list",
+      "failed_checks": [
+        "fasteners_complete"
+      ],
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "bus-servo driver for a PWM servo",
+      "failed_checks": [
+        "controller_matches_servo"
+      ],
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "one servo short in the BOM",
+      "failed_checks": [
+        "servo_count"
+      ],
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "$40.42 on a $40 budget",
+      "status": "NEAR_FEASIBLE",
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
+      "defect": "object wider than the open fingers (85 mm vs 72 mm gap)",
+      "held": false,
+      "initial_penetration_mm": 3.33,
+      "expected": "reject",
+      "correct": true
+    }
+  ]
+}

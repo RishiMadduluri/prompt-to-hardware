@@ -1,0 +1,8 @@
+from,to
+PSU+,servo_A.V+
+PSU-,servo_A.GND
+XIAO.D0,servo_A.signal
+PSU+,servo_B.V+
+PSU-,servo_B.GND
+XIAO.D1,servo_B.signal
+PSU-,XIAO.GND

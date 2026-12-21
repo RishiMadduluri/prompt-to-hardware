@@ -1,0 +1,35 @@
+{
+  "name": "hand",
+  "template": "hand4",
+  "n_fingers": 4,
+  "phalanges": 2,
+  "differential_abduction": true,
+  "object_diam_mm": [
+    30.0,
+    70.0
+  ],
+  "payload_g": 150.0,
+  "friction": 0.9,
+  "tpu_pads": true,
+  "safety_factor": 2.0,
+  "supply_v": 5.0,
+  "actuator_pref": "SCS0009",
+  "budget_usd": 200.0,
+  "max_mass_g": 400.0,
+  "printer_bed_mm": [
+    220.0,
+    220.0,
+    250.0
+  ],
+  "actuator_locked": false,
+  "supply_locked": false,
+  "hard": [
+    "payload_g",
+    "object_diam_mm",
+    "budget_usd",
+    "max_mass_g"
+  ],
+  "notes": [
+    "parsed by rule-based fallback from: 'design an Amazing Hand style robot hand that can pick up a 150 g bottle'"
+  ]
+}

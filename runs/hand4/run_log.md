@@ -1,0 +1,96 @@
+# p2h run log (hand4)
+
+Prompt: 'design an Amazing Hand style robot hand that can pick up a 150 g bottle'
+
+- grip force 1.64 N per side at arm 62 mm -> 0.101 N*m; chose SCS0009 @ 5.0 V: stall 0.188 N*m, usable 0.147 N*m (x2 servos per flexion; usable = min(50% stall, rated)) -> margin 1.46
+- servo layout synthesis (horn length, rod plane spacing, where the second servo sits):
+  - layout dorsal=False r_h=11.0 dz=14.0: flex 0-90, torque margin 1.16, 3 overlaps
+  - layout dorsal=False r_h=11.0 dz=17.0: flex 0-90, torque margin 1.16, 2 overlaps
+  - layout dorsal=False r_h=11.0 dz=20.0: flex 0-90, torque margin 1.16, 2 overlaps
+  - layout dorsal=False r_h=12.0 dz=14.0: flex 0-90, torque margin 1.06, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=17.0: flex 0-90, torque margin 1.06, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=20.0: flex 0-90, torque margin 1.06, 3 overlaps
+  - layout dorsal=False r_h=13.0 dz=14.0: flex 0-90, torque margin 0.97, 2 overlaps
+  - layout dorsal=False r_h=13.0 dz=17.0: flex 0-90, torque margin 0.97, 1 overlaps
+  - layout dorsal=False r_h=13.0 dz=20.0: flex 0-90, torque margin 0.97, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=14.0: flex 0-90, torque margin 0.89, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=17.0: flex 0-90, torque margin 0.89, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=20.0: flex 0-90, torque margin 0.89, 1 overlaps
+  - layout dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 0.83, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=17.0: flex 0-90, torque margin 0.83, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=20.0: flex 0-90, torque margin 0.83, 0 overlaps
+  - layout dorsal=True r_h=11.0 dz=0.0: flexion only to 55 deg
+  - layout dorsal=True r_h=12.0 dz=0.0: flexion only to 60 deg
+  - layout dorsal=True r_h=13.0 dz=0.0: flexion only to 65 deg
+  - layout dorsal=True r_h=14.0 dz=0.0: flexion only to 70 deg
+  - layout dorsal=True r_h=15.0 dz=0.0: flexion only to 70 deg
+- chose layout: dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 0.83, 0 overlaps
+- REPAIR torque margin 0.83 < 1: shorten fingers to 90% (40 + 32 mm) and search again
+  - layout dorsal=False r_h=11.0 dz=14.0: flex 0-90, torque margin 1.29, 3 overlaps
+  - layout dorsal=False r_h=11.0 dz=17.0: flex 0-90, torque margin 1.29, 2 overlaps
+  - layout dorsal=False r_h=11.0 dz=20.0: flex 0-90, torque margin 1.29, 2 overlaps
+  - layout dorsal=False r_h=12.0 dz=14.0: flex 0-90, torque margin 1.17, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=17.0: flex 0-90, torque margin 1.17, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=20.0: flex 0-90, torque margin 1.17, 3 overlaps
+  - layout dorsal=False r_h=13.0 dz=14.0: flex 0-90, torque margin 1.08, 2 overlaps
+  - layout dorsal=False r_h=13.0 dz=17.0: flex 0-90, torque margin 1.08, 1 overlaps
+  - layout dorsal=False r_h=13.0 dz=20.0: flex 0-90, torque margin 1.08, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=14.0: flex 0-90, torque margin 0.99, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=17.0: flex 0-90, torque margin 0.99, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=20.0: flex 0-90, torque margin 0.99, 1 overlaps
+  - layout dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 0.92, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=17.0: flex 0-90, torque margin 0.92, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=20.0: flex 0-90, torque margin 0.92, 0 overlaps
+  - layout dorsal=True r_h=11.0 dz=0.0: flexion only to 55 deg
+  - layout dorsal=True r_h=12.0 dz=0.0: flexion only to 60 deg
+  - layout dorsal=True r_h=13.0 dz=0.0: flexion only to 65 deg
+  - layout dorsal=True r_h=14.0 dz=0.0: flexion only to 70 deg
+  - layout dorsal=True r_h=15.0 dz=0.0: flexion only to 70 deg
+- chose layout: dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 0.92, 0 overlaps
+- REPAIR torque margin 0.92 < 1: shorten fingers to 80% (32 + 25 mm) and search again
+  - layout dorsal=False r_h=11.0 dz=14.0: flex 0-90, torque margin 1.61, 3 overlaps
+  - layout dorsal=False r_h=11.0 dz=17.0: flex 0-90, torque margin 1.61, 2 overlaps
+  - layout dorsal=False r_h=11.0 dz=20.0: flex 0-90, torque margin 1.61, 2 overlaps
+  - layout dorsal=False r_h=12.0 dz=14.0: flex 0-90, torque margin 1.47, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=17.0: flex 0-90, torque margin 1.47, 3 overlaps
+  - layout dorsal=False r_h=12.0 dz=20.0: flex 0-90, torque margin 1.47, 3 overlaps
+  - layout dorsal=False r_h=13.0 dz=14.0: flex 0-90, torque margin 1.34, 2 overlaps
+  - layout dorsal=False r_h=13.0 dz=17.0: flex 0-90, torque margin 1.34, 1 overlaps
+  - layout dorsal=False r_h=13.0 dz=20.0: flex 0-90, torque margin 1.34, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=14.0: flex 0-90, torque margin 1.24, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=17.0: flex 0-90, torque margin 1.24, 1 overlaps
+  - layout dorsal=False r_h=14.0 dz=20.0: flex 0-90, torque margin 1.24, 1 overlaps
+  - layout dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 1.16, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=17.0: flex 0-90, torque margin 1.16, 0 overlaps
+  - layout dorsal=False r_h=15.0 dz=20.0: flex 0-90, torque margin 1.15, 0 overlaps
+  - layout dorsal=True r_h=11.0 dz=0.0: flexion only to 55 deg
+  - layout dorsal=True r_h=12.0 dz=0.0: flexion only to 60 deg
+  - layout dorsal=True r_h=13.0 dz=0.0: flexion only to 65 deg
+  - layout dorsal=True r_h=14.0 dz=0.0: flexion only to 70 deg
+  - layout dorsal=True r_h=15.0 dz=0.0: flexion only to 70 deg
+- chose layout: dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 1.16, 0 overlaps
+- linkage Jacobian [[0.745, 0.57], [-0.746, 0.569]]: usable flexion torque 0.0838 N*m, abduction 0.1097 N*m (2 servos, 50% derate) vs required 0.073 -> margin 1.16 (pass)
+- workspace (horns within +/-80 deg): flexion 0-90 deg at zero abduction; abduction -20..20 deg at 30 deg flexion
+- DFM: finger x4: ok (x180, overhang 160.9 mm2, wall p1 2.57 mm, 7.14 g); knuckle x4: ok (y+90, overhang 33.1 mm2, wall p1 2.85 mm, 0.83 g); horn_lever x8: ok (x+90, overhang 0.0 mm2, wall p1 2.15 mm, 0.28 g); palm_fingers x1: ok (y+90, overhang 1981.6 mm2, wall p1 1.05 mm, 28.75 g); palm_thumb x1: ok (y-90, overhang 742.5 mm2, wall p1 1.1 mm, 12.84 g); pad_tpu x4: ok (x+90, overhang 0.0 mm2, wall p1 1.5 mm, 0.26 g)
+- module interference over flex 0-90 x abd -15..15: 0 overlaps
+- neighbour fingers abducting toward each other stay clear up to {0: 20, 45: 20, 90: 20} deg (by flexion)
+- fingers meet the thumb at 90 deg flexion (closing limit with no object)
+- closed-loop MuJoCo (rods + ball joints + connect constraints): worst |commanded - reached| = 1.8 deg over 7 targets
+  - target abd/flex [0, 20] -> horns [11.8, 11.8] -> reached [0.0, 19.8]
+  - target abd/flex [0, 45] -> horns [25.2, 25.2] -> reached [0.0, 44.5]
+  - target abd/flex [0, 70] -> horns [35.3, 34.9] -> reached [0.0, 68.2]
+  - target abd/flex [10, 40] -> horns [30.5, 14.5] -> reached [9.9, 39.5]
+  - target abd/flex [-10, 40] -> horns [14.9, 30.2] -> reached [-9.9, 39.5]
+  - target abd/flex [15, 20] -> horns [22.6, -0.4] -> reached [14.9, 19.8]
+  - target abd/flex [-15, 20] -> horns [-0.0, 22.0] -> reached [-14.9, 19.8]
+  - grasp cylinder_d30 150 g: held=True (lift 92.9 mm, pen 0.52 mm, flex at end [83.3, 36.3, 83.3, 36.3]), held at -30% friction=True
+  - grasp cylinder_d50 150 g: held=True (lift 95.0 mm, pen 0.71 mm, flex at end [61.4, 25.2, 56.4, 16.9]), held at -30% friction=True
+  - grasp cylinder_d70 150 g: held=True (lift 97.3 mm, pen 0.77 mm, flex at end [49.2, 22.1, 47.7, -5.3]), held at -30% friction=True
+  - grasp sphere_d50 150 g: held=True (lift 81.5 mm, pen 0.6 mm, flex at end [83.3, 22.0, 83.3, 22.0]), held at -30% friction=False
+- gate budget_usd passed (175.42 vs 200.0 $, hard)
+- gate max_mass_g passed (192.6 vs 400.0 g, hard)
+- STATUS PASS
+
+## Build pack (PASS)
+- BOM $175.42 (budget $200.0), mass 192.6 g (budget 400.0 g)
+- wall time 182 s

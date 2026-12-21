@@ -1,0 +1,35 @@
+{
+  "name": "gripper",
+  "template": "gripper2",
+  "n_fingers": 2,
+  "phalanges": 2,
+  "differential_abduction": false,
+  "object_diam_mm": [
+    20.0,
+    60.0
+  ],
+  "payload_g": 100.0,
+  "friction": 0.9,
+  "tpu_pads": true,
+  "safety_factor": 2.0,
+  "supply_v": 6.0,
+  "actuator_pref": "MG90S",
+  "budget_usd": 40.0,
+  "max_mass_g": 250.0,
+  "printer_bed_mm": [
+    220.0,
+    220.0,
+    250.0
+  ],
+  "actuator_locked": true,
+  "supply_locked": false,
+  "hard": [
+    "payload_g",
+    "object_diam_mm",
+    "budget_usd",
+    "max_mass_g"
+  ],
+  "notes": [
+    "parsed by rule-based fallback from: 'a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S, under $40'"
+  ]
+}

@@ -1,0 +1,329 @@
+{
+  "status": "PASS",
+  "fails": [],
+  "near_misses": [],
+  "torque_margin": 1.156,
+  "jacobian": {
+    "J": [
+      [
+        0.745,
+        0.57
+      ],
+      [
+        -0.746,
+        0.569
+      ]
+    ],
+    "flex_torque_nm": 0.0838,
+    "abd_torque_nm": 0.1097
+  },
+  "workspace_flex_max": 90,
+  "abd_range_flex30": [
+    -20,
+    20
+  ],
+  "dfm": {
+    "finger": {
+      "part": "finger",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "x180",
+      "overhang_mm2": 160.9,
+      "bed_contact_mm2": 47.1,
+      "fits_bed": true,
+      "extents_mm": [
+        27.1,
+        16.0,
+        60.8
+      ],
+      "wall_p1_mm": 2.57,
+      "frac_below_min_wall": 0.0,
+      "solid_mass_g": 12.99,
+      "printed_mass_g_est": 7.14,
+      "pass": true,
+      "fails": [],
+      "count": 4
+    },
+    "knuckle": {
+      "part": "knuckle",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "y+90",
+      "overhang_mm2": 33.1,
+      "bed_contact_mm2": 139.5,
+      "fits_bed": true,
+      "extents_mm": [
+        20.0,
+        9.0,
+        8.0
+      ],
+      "wall_p1_mm": 2.85,
+      "frac_below_min_wall": 0.0,
+      "solid_mass_g": 1.51,
+      "printed_mass_g_est": 0.83,
+      "pass": true,
+      "fails": [],
+      "count": 4
+    },
+    "horn_lever": {
+      "part": "horn_lever",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "x+90",
+      "overhang_mm2": 0.0,
+      "bed_contact_mm2": 161.0,
+      "fits_bed": true,
+      "extents_mm": [
+        23.5,
+        11.0,
+        2.5
+      ],
+      "wall_p1_mm": 2.15,
+      "frac_below_min_wall": 0.0,
+      "solid_mass_g": 0.5,
+      "printed_mass_g_est": 0.28,
+      "pass": true,
+      "fails": [],
+      "count": 8
+    },
+    "palm_fingers": {
+      "part": "palm_fingers",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "y+90",
+      "overhang_mm2": 1981.6,
+      "bed_contact_mm2": 2037.9,
+      "fits_bed": true,
+      "extents_mm": [
+        41.0,
+        90.3,
+        49.0
+      ],
+      "wall_p1_mm": 1.05,
+      "frac_below_min_wall": 0.0067,
+      "solid_mass_g": 52.27,
+      "printed_mass_g_est": 28.75,
+      "pass": true,
+      "fails": [],
+      "count": 1
+    },
+    "palm_thumb": {
+      "part": "palm_thumb",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "y-90",
+      "overhang_mm2": 742.5,
+      "bed_contact_mm2": 833.7,
+      "fits_bed": true,
+      "extents_mm": [
+        41.0,
+        34.3,
+        49.0
+      ],
+      "wall_p1_mm": 1.1,
+      "frac_below_min_wall": 0.0037,
+      "solid_mass_g": 23.34,
+      "printed_mass_g_est": 12.84,
+      "pass": true,
+      "fails": [],
+      "count": 1
+    },
+    "pad_tpu": {
+      "part": "pad_tpu",
+      "valid_brep": true,
+      "solids": 1,
+      "watertight": true,
+      "orientation": "x+90",
+      "overhang_mm2": 0.0,
+      "bed_contact_mm2": 26.0,
+      "fits_bed": true,
+      "extents_mm": [
+        9.5,
+        16.0,
+        15.0
+      ],
+      "wall_p1_mm": 1.5,
+      "frac_below_min_wall": 0.0,
+      "solid_mass_g": 0.47,
+      "printed_mass_g_est": 0.26,
+      "pass": true,
+      "fails": [],
+      "count": 4
+    }
+  },
+  "interference": [],
+  "neighbour_abd_limit": {
+    "0": 20,
+    "45": 20,
+    "90": 20
+  },
+  "thumb_limit": 90,
+  "sim_kinematics": [
+    {
+      "target": [
+        0,
+        20
+      ],
+      "horn_deg": [
+        11.8,
+        11.8
+      ],
+      "reached": [
+        0.0,
+        19.8
+      ],
+      "err_deg": 0.19
+    },
+    {
+      "target": [
+        0,
+        45
+      ],
+      "horn_deg": [
+        25.2,
+        25.2
+      ],
+      "reached": [
+        0.0,
+        44.5
+      ],
+      "err_deg": 0.55
+    },
+    {
+      "target": [
+        0,
+        70
+      ],
+      "horn_deg": [
+        35.3,
+        34.9
+      ],
+      "reached": [
+        0.0,
+        68.2
+      ],
+      "err_deg": 1.8
+    },
+    {
+      "target": [
+        10,
+        40
+      ],
+      "horn_deg": [
+        30.5,
+        14.5
+      ],
+      "reached": [
+        9.9,
+        39.5
+      ],
+      "err_deg": 0.46
+    },
+    {
+      "target": [
+        -10,
+        40
+      ],
+      "horn_deg": [
+        14.9,
+        30.2
+      ],
+      "reached": [
+        -9.9,
+        39.5
+      ],
+      "err_deg": 0.46
+    },
+    {
+      "target": [
+        15,
+        20
+      ],
+      "horn_deg": [
+        22.6,
+        -0.4
+      ],
+      "reached": [
+        14.9,
+        19.8
+      ],
+      "err_deg": 0.21
+    },
+    {
+      "target": [
+        -15,
+        20
+      ],
+      "horn_deg": [
+        -0.0,
+        22.0
+      ],
+      "reached": [
+        -14.9,
+        19.8
+      ],
+      "err_deg": 0.22
+    }
+  ],
+  "grasps": [
+    {
+      "object": "cylinder_d30",
+      "lifted_mm": 92.9,
+      "max_penetration_mm": 0.52,
+      "flex_at_end": [
+        83.3,
+        36.3,
+        83.3,
+        36.3
+      ],
+      "held": true,
+      "held_low_friction": true
+    },
+    {
+      "object": "cylinder_d50",
+      "lifted_mm": 95.0,
+      "max_penetration_mm": 0.71,
+      "flex_at_end": [
+        61.4,
+        25.2,
+        56.4,
+        16.9
+      ],
+      "held": true,
+      "held_low_friction": true
+    },
+    {
+      "object": "cylinder_d70",
+      "lifted_mm": 97.3,
+      "max_penetration_mm": 0.77,
+      "flex_at_end": [
+        49.2,
+        22.1,
+        47.7,
+        -5.3
+      ],
+      "held": true,
+      "held_low_friction": true
+    },
+    {
+      "object": "sphere_d50",
+      "lifted_mm": 81.5,
+      "max_penetration_mm": 0.6,
+      "flex_at_end": [
+        83.3,
+        22.0,
+        83.3,
+        22.0
+      ],
+      "held": true,
+      "held_low_friction": false
+    }
+  ],
+  "bom_total": 175.42,
+  "mass_g": 192.6
+}

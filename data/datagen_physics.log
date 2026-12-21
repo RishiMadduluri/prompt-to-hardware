@@ -1,0 +1,6 @@
+[1/6] passed=True 61.6s  make me a cheap small claw gripper: max object 40 mm, payload 100 g
+[2/6] passed=True 29.1s  build a 3D-printable two-finger gripper, objects up to 70 mm, 50 g, under $30
+[3/6] passed=True 25.0s  design a two-finger gripper that can lift 30 g objects up to 40 mm wide, STS3215
+[4/6] passed=True 25.6s  design a simple gripper that can lift 200 g objects up to 80 mm wide, STS3215, under $30
+[5/6] passed=True 25.5s  I need a simple gripper for picking up things around 30 mm across and about 150 g, under $60
+[6/6] passed=True 26.3s  I need a two-finger gripper for picking up things around 70 mm across and about 80 g, STS3215
