@@ -3,12 +3,12 @@
   "passed": false,
   "requirements": {
     "status": "NEAR_FEASIBLE",
-    "worst_overrun": 0.0107,
+    "worst_overrun": 0.128,
     "lines": [
-      "GATE budget_usd FAILED (40.43 vs 40.0 $, 1.1% over, hard)",
-      "  cost drivers: Power supply $14.95, Fasteners $10.0, Servo $5.18, Controller $4.99",
+      "GATE budget_usd FAILED (45.12 vs 40.0 $, 12.8% over, hard)",
+      "  cost drivers: Power supply $19.75, Fasteners $10.0, Servo $5.18, Controller $4.99",
       "  blockers: no cheaper catalogued part does the same job; the servo is locked by the brief",
-      "gate max_mass_g passed (81.2 vs 250.0 g, hard)"
+      "gate max_mass_g passed (76.4 vs 250.0 g, hard)"
     ]
   },
   "dfm": {
@@ -17,19 +17,19 @@
       "valid_brep": true,
       "solids": 1,
       "watertight": true,
-      "orientation": "x-90",
-      "overhang_mm2": 136.2,
-      "bed_contact_mm2": 648.4,
+      "orientation": "y+90",
+      "overhang_mm2": 135.1,
+      "bed_contact_mm2": 499.2,
       "fits_bed": true,
       "extents_mm": [
-        12.0,
-        57.0,
-        16.0
+        51.6,
+        16.0,
+        12.0
       ],
-      "wall_p1_mm": 2.3,
+      "wall_p1_mm": 2.06,
       "frac_below_min_wall": 0.0,
-      "solid_mass_g": 10.89,
-      "printed_mass_g_est": 5.99,
+      "solid_mass_g": 9.4,
+      "printed_mass_g_est": 5.17,
       "pass": true,
       "fails": [],
       "count": 2
@@ -39,19 +39,19 @@
       "valid_brep": true,
       "solids": 1,
       "watertight": true,
-      "orientation": "x+90",
-      "overhang_mm2": 141.5,
-      "bed_contact_mm2": 342.1,
+      "orientation": "x180",
+      "overhang_mm2": 102.4,
+      "bed_contact_mm2": 32.7,
       "fits_bed": true,
       "extents_mm": [
-        18.9,
-        39.8,
-        16.0
+        19.9,
+        16.0,
+        35.7
       ],
       "wall_p1_mm": 2.15,
       "frac_below_min_wall": 0.0,
-      "solid_mass_g": 8.35,
-      "printed_mass_g_est": 4.59,
+      "solid_mass_g": 7.26,
+      "printed_mass_g_est": 3.99,
       "pass": true,
       "fails": [],
       "count": 2
@@ -63,17 +63,17 @@
       "watertight": true,
       "orientation": "x+90",
       "overhang_mm2": 0.0,
-      "bed_contact_mm2": 231.8,
+      "bed_contact_mm2": 215.5,
       "fits_bed": true,
       "extents_mm": [
         5.0,
-        49.1,
+        45.8,
         2.5
       ],
       "wall_p1_mm": 1.35,
       "frac_below_min_wall": 0.0,
-      "solid_mass_g": 0.72,
-      "printed_mass_g_est": 0.4,
+      "solid_mass_g": 0.67,
+      "printed_mass_g_est": 0.37,
       "pass": true,
       "fails": [],
       "count": 2
@@ -85,17 +85,17 @@
       "watertight": true,
       "orientation": "as-modelled",
       "overhang_mm2": 191.3,
-      "bed_contact_mm2": 5308.1,
+      "bed_contact_mm2": 4677.1,
       "fits_bed": true,
       "extents_mm": [
         135.3,
         39.5,
         21.7
       ],
-      "wall_p1_mm": 3.0,
-      "frac_below_min_wall": 0.0,
-      "solid_mass_g": 30.68,
-      "printed_mass_g_est": 16.87,
+      "wall_p1_mm": 2.62,
+      "frac_below_min_wall": 0.0003,
+      "solid_mass_g": 27.26,
+      "printed_mass_g_est": 14.99,
       "pass": true,
       "fails": [],
       "count": 1
@@ -105,35 +105,35 @@
       "valid_brep": true,
       "solids": 1,
       "watertight": true,
-      "orientation": "y-90",
+      "orientation": "y+90",
       "overhang_mm2": 0.0,
-      "bed_contact_mm2": 330.0,
+      "bed_contact_mm2": 250.8,
       "fits_bed": true,
       "extents_mm": [
-        22.0,
-        15.0,
+        18.4,
+        13.6,
         1.5
       ],
       "wall_p1_mm": 1.5,
       "frac_below_min_wall": 0.0,
-      "solid_mass_g": 0.6,
-      "printed_mass_g_est": 0.33,
+      "solid_mass_g": 0.46,
+      "printed_mass_g_est": 0.25,
       "pass": true,
       "fails": [],
       "count": 2
     }
   },
   "strength": {
-    "tip_force_at_stall_n": 2.74,
-    "root_moment_nmm": 111.2,
+    "tip_force_at_stall_n": 3.11,
+    "root_moment_nmm": 113.7,
     "cheek_width_mm": 3.2,
-    "stress_mpa": 0.72,
+    "stress_mpa": 1.16,
     "allow_mpa": 25.0,
-    "safety_factor": 34.55,
+    "safety_factor": 21.62,
     "pass": true,
     "assumes": "printed lying on its side so bending is along the layers; pin hole not deducted"
   },
-  "limit": 22,
+  "limit": 26,
   "aperture": {
     "open_gap_mm": 72.0,
     "need_mm": 66.0,
@@ -144,17 +144,17 @@
       "object": "cylinder_d20",
       "approach_frac": 0.35,
       "nominal": {
-        "z_closed": 0.029857662064854285,
+        "z_closed": 0.029859440107661922,
         "mcp_closed_deg": [
-          15.2,
-          15.2
+          18.1,
+          18.1
         ],
-        "z_hold": 0.08708260505374979,
-        "z_shake": 0.07857717260075302,
-        "z_end": 0.02985784700222126,
-        "lifted_hold_mm": 87.1,
-        "lifted_end_mm": 78.6,
-        "max_penetration_mm": 0.53,
+        "z_hold": 0.08751172736588958,
+        "z_shake": 0.0860294178717021,
+        "z_end": 0.029857847002216855,
+        "lifted_hold_mm": 87.5,
+        "lifted_end_mm": 86.0,
+        "max_penetration_mm": 0.57,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -162,17 +162,17 @@
         "success": true
       },
       "half_dt": {
-        "z_closed": 0.029857829748006777,
+        "z_closed": 0.029859051255544666,
         "mcp_closed_deg": [
-          15.2,
-          15.2
+          18.1,
+          18.1
         ],
-        "z_hold": 0.08709184669341355,
-        "z_shake": 0.0786455576736911,
-        "z_end": 0.02985784700222633,
-        "lifted_hold_mm": 87.1,
-        "lifted_end_mm": 78.6,
-        "max_penetration_mm": 0.53,
+        "z_hold": 0.08751186612127268,
+        "z_shake": 0.08598093315716789,
+        "z_end": 0.029857847002224526,
+        "lifted_hold_mm": 87.5,
+        "lifted_end_mm": 86.0,
+        "max_penetration_mm": 0.57,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -180,41 +180,41 @@
         "success": true
       },
       "low_friction": {
-        "z_closed": 0.02985766206485428,
+        "z_closed": 0.029859440107661922,
         "mcp_closed_deg": [
-          15.2,
-          15.2
+          18.1,
+          18.1
         ],
-        "z_hold": 0.08455424962754599,
-        "z_shake": 0.009792765221177507,
-        "z_end": 0.009792765221131736,
-        "lifted_hold_mm": 84.6,
-        "lifted_end_mm": 9.8,
-        "max_penetration_mm": 0.53,
+        "z_hold": 0.086895995683106,
+        "z_shake": 0.07189371822685686,
+        "z_end": 0.029857847002225723,
+        "lifted_hold_mm": 86.9,
+        "lifted_end_mm": 71.9,
+        "max_penetration_mm": 0.57,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
-        "survived_shake": false,
+        "survived_shake": true,
         "success": true
       },
       "pass_all": true,
-      "shake_all": false
+      "shake_all": true
     },
     {
       "object": "cylinder_d40",
       "approach_frac": 0.35,
       "nominal": {
-        "z_closed": 0.02985742397714284,
+        "z_closed": 0.029857681901294873,
         "mcp_closed_deg": [
-          8.8,
-          8.8
+          10.5,
+          10.5
         ],
-        "z_hold": 0.08722859015987311,
-        "z_shake": 0.08579471967493617,
-        "z_end": 0.029857847002220207,
-        "lifted_hold_mm": 87.2,
-        "lifted_end_mm": 85.8,
-        "max_penetration_mm": 0.51,
+        "z_hold": 0.08753147426556594,
+        "z_shake": 0.086422583052724,
+        "z_end": 0.029857847002219585,
+        "lifted_hold_mm": 87.5,
+        "lifted_end_mm": 86.4,
+        "max_penetration_mm": 0.55,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -222,17 +222,17 @@
         "success": true
       },
       "half_dt": {
-        "z_closed": 0.029857493947843445,
+        "z_closed": 0.029857783455209157,
         "mcp_closed_deg": [
-          8.8,
-          8.8
+          10.5,
+          10.5
         ],
-        "z_hold": 0.0872364732644262,
-        "z_shake": 0.08580493036960331,
-        "z_end": 0.029857847002226406,
-        "lifted_hold_mm": 87.2,
-        "lifted_end_mm": 85.8,
-        "max_penetration_mm": 0.51,
+        "z_hold": 0.0875327640335056,
+        "z_shake": 0.08642074054051758,
+        "z_end": 0.029857847002226455,
+        "lifted_hold_mm": 87.5,
+        "lifted_end_mm": 86.4,
+        "max_penetration_mm": 0.55,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -240,41 +240,41 @@
         "success": true
       },
       "low_friction": {
-        "z_closed": 0.029857423977142843,
+        "z_closed": 0.029857681901294873,
         "mcp_closed_deg": [
-          8.8,
-          8.8
+          10.5,
+          10.5
         ],
-        "z_hold": 0.08483977561710604,
-        "z_shake": 0.01912617602721211,
-        "z_end": 0.01979276522113174,
-        "lifted_hold_mm": 84.8,
-        "lifted_end_mm": 19.1,
-        "max_penetration_mm": 0.51,
+        "z_hold": 0.08698445948881124,
+        "z_shake": 0.08542835169076392,
+        "z_end": 0.029857847002221213,
+        "lifted_hold_mm": 87.0,
+        "lifted_end_mm": 85.4,
+        "max_penetration_mm": 0.55,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
-        "survived_shake": false,
+        "survived_shake": true,
         "success": true
       },
       "pass_all": true,
-      "shake_all": false
+      "shake_all": true
     },
     {
       "object": "cylinder_d60",
       "approach_frac": 0.35,
       "nominal": {
-        "z_closed": 0.029859549927679547,
+        "z_closed": 0.029860547062113576,
         "mcp_closed_deg": [
-          2.9,
-          2.9
+          3.4,
+          3.4
         ],
-        "z_hold": 0.08739237910951068,
-        "z_shake": 0.08620846314958112,
-        "z_end": 0.029857847001630324,
-        "lifted_hold_mm": 87.4,
-        "lifted_end_mm": 86.2,
-        "max_penetration_mm": 0.5,
+        "z_hold": 0.08575386744880792,
+        "z_shake": 0.0840056236950968,
+        "z_end": 0.033294609533451376,
+        "lifted_hold_mm": 85.8,
+        "lifted_end_mm": 84.0,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -282,17 +282,17 @@
         "success": true
       },
       "half_dt": {
-        "z_closed": 0.02985946255673526,
+        "z_closed": 0.029860400690549505,
         "mcp_closed_deg": [
-          2.9,
-          2.9
+          3.4,
+          3.4
         ],
-        "z_hold": 0.08739353825815485,
-        "z_shake": 0.08621266567724205,
-        "z_end": 0.029857847001916994,
-        "lifted_hold_mm": 87.4,
-        "lifted_end_mm": 86.2,
-        "max_penetration_mm": 0.5,
+        "z_hold": 0.0859883334290464,
+        "z_shake": 0.08418280852616807,
+        "z_end": 0.02985784700214247,
+        "lifted_hold_mm": 86.0,
+        "lifted_end_mm": 84.2,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -300,17 +300,17 @@
         "success": true
       },
       "low_friction": {
-        "z_closed": 0.02985915723773803,
+        "z_closed": 0.02986038879556565,
         "mcp_closed_deg": [
-          2.9,
-          2.9
+          3.4,
+          3.4
         ],
-        "z_hold": 0.08630506449852139,
-        "z_shake": 0.0844055466722276,
-        "z_end": 0.029857847002135986,
+        "z_hold": 0.08627913709777275,
+        "z_shake": 0.0782711472855605,
+        "z_end": 0.035244208194029125,
         "lifted_hold_mm": 86.3,
-        "lifted_end_mm": 84.4,
-        "max_penetration_mm": 0.5,
+        "lifted_end_mm": 78.3,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -324,17 +324,17 @@
       "object": "sphere_d40",
       "approach_frac": 0.2,
       "nominal": {
-        "z_closed": 0.01971396382518534,
+        "z_closed": 0.019732536055008125,
         "mcp_closed_deg": [
-          8.9,
-          8.9
+          10.6,
+          10.6
         ],
-        "z_hold": 0.0776671714482859,
-        "z_shake": 0.0764407739486918,
-        "z_end": 0.0196328181575399,
-        "lifted_hold_mm": 77.7,
-        "lifted_end_mm": 76.4,
-        "max_penetration_mm": 0.52,
+        "z_hold": 0.07799956517374668,
+        "z_shake": 0.07697811658075927,
+        "z_end": 0.019632818157539908,
+        "lifted_hold_mm": 78.0,
+        "lifted_end_mm": 77.0,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -342,17 +342,17 @@
         "success": true
       },
       "half_dt": {
-        "z_closed": 0.019714143004186297,
+        "z_closed": 0.01973213225046017,
         "mcp_closed_deg": [
-          8.9,
-          8.9
+          10.6,
+          10.6
         ],
-        "z_hold": 0.07766654778750232,
-        "z_shake": 0.0764364716995714,
-        "z_end": 0.01963281815753987,
-        "lifted_hold_mm": 77.7,
-        "lifted_end_mm": 76.4,
-        "max_penetration_mm": 0.51,
+        "z_hold": 0.07799724975023824,
+        "z_shake": 0.07697110451176671,
+        "z_end": 0.019632818157539877,
+        "lifted_hold_mm": 78.0,
+        "lifted_end_mm": 77.0,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -360,41 +360,41 @@
         "success": true
       },
       "low_friction": {
-        "z_closed": 0.01971396382518534,
+        "z_closed": 0.019732536055008125,
         "mcp_closed_deg": [
-          8.9,
-          8.9
+          10.6,
+          10.6
         ],
-        "z_hold": 0.07731929815243621,
-        "z_shake": 0.019632814831725694,
-        "z_end": 0.019632818157539835,
-        "lifted_hold_mm": 77.3,
-        "lifted_end_mm": 19.6,
-        "max_penetration_mm": 0.52,
+        "z_hold": 0.0779995651737467,
+        "z_shake": 0.07697744791289426,
+        "z_end": 0.01963281815753991,
+        "lifted_hold_mm": 78.0,
+        "lifted_end_mm": 77.0,
+        "max_penetration_mm": 0.54,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
-        "survived_shake": false,
+        "survived_shake": true,
         "success": true
       },
       "pass_all": true,
-      "shake_all": false
+      "shake_all": true
     },
     {
       "object": "box_32",
       "approach_frac": 0.35,
       "nominal": {
-        "z_closed": 0.02488795590346407,
+        "z_closed": 0.02488730217764131,
         "mcp_closed_deg": [
-          11.2,
-          11.2
+          13.3,
+          13.3
         ],
-        "z_hold": 0.08310688084049428,
-        "z_shake": 0.08167048215429266,
-        "z_end": 0.024892244579778226,
-        "lifted_hold_mm": 83.1,
-        "lifted_end_mm": 81.7,
-        "max_penetration_mm": 0.45,
+        "z_hold": 0.08334692214476848,
+        "z_shake": 0.08256693004232066,
+        "z_end": 0.024892244579749152,
+        "lifted_hold_mm": 83.3,
+        "lifted_end_mm": 82.6,
+        "max_penetration_mm": 0.47,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -402,17 +402,17 @@
         "success": true
       },
       "half_dt": {
-        "z_closed": 0.024888165006404384,
+        "z_closed": 0.02488758035839255,
         "mcp_closed_deg": [
-          11.2,
-          11.2
+          13.3,
+          13.3
         ],
-        "z_hold": 0.08311523201915094,
-        "z_shake": 0.08164569453006697,
-        "z_end": 0.024892244579747987,
-        "lifted_hold_mm": 83.1,
-        "lifted_end_mm": 81.6,
-        "max_penetration_mm": 0.44,
+        "z_hold": 0.08334865093398584,
+        "z_shake": 0.08256562265074348,
+        "z_end": 0.024892244579750592,
+        "lifted_hold_mm": 83.3,
+        "lifted_end_mm": 82.6,
+        "max_penetration_mm": 0.46,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
@@ -420,32 +420,36 @@
         "success": true
       },
       "low_friction": {
-        "z_closed": 0.02488795590346407,
+        "z_closed": 0.02488730217764132,
         "mcp_closed_deg": [
-          11.2,
-          11.2
+          13.3,
+          13.3
         ],
-        "z_hold": 0.08035930546259874,
-        "z_shake": 0.015892244407111532,
-        "z_end": 0.015892244579783818,
-        "lifted_hold_mm": 80.4,
-        "lifted_end_mm": 15.9,
-        "max_penetration_mm": 0.45,
+        "z_hold": 0.08274427980833292,
+        "z_shake": 0.08062981033393864,
+        "z_end": 0.02489224457977466,
+        "lifted_hold_mm": 82.7,
+        "lifted_end_mm": 80.6,
+        "max_penetration_mm": 0.47,
         "initial_penetration_mm": 0.0,
         "released": true,
         "held": true,
-        "survived_shake": false,
+        "survived_shake": true,
         "success": true
       },
       "pass_all": true,
-      "shake_all": false
+      "shake_all": true
     }
   ],
-  "iterations": 3,
+  "iterations": 4,
   "build_pack": {
     "supply_in_servo_range": {
       "pass": true,
       "why": "supply 6.0 V, servo rated 4.8-6.0 V"
+    },
+    "supply_matches_design": {
+      "pass": true,
+      "why": "BOM supply 6 V, design runs the servos at 6 V"
     },
     "controller_matches_servo": {
       "pass": true,
@@ -461,7 +465,7 @@
     },
     "firmware_limit_safe": {
       "pass": true,
-      "why": "firmware 22 deg vs collision limit 22 deg"
+      "why": "firmware 26 deg vs collision limit 26 deg"
     },
     "friction_plausible": {
       "pass": true,

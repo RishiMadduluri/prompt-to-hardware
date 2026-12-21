@@ -7,7 +7,7 @@ import math
 import subprocess
 from pathlib import Path
 
-from .sizing import CATALOG, Design
+from .sizing import CATALOG, Design, pick_supply
 
 # Fasteners per finger (all M2; counts derived from the CAD stack in cad.py)
 FASTENERS_PER_FINGER = [
@@ -34,8 +34,14 @@ def bom(d: Design, dfm: dict, outdir: Path, tpu_pads=False):
     else:
         c = CATALOG["controllers"]["WAVESHARE_BUS_SERVO_A"]
         add("Bus servo driver", c["mpn"], 1, c["price_usd"], c["source"], c["read"], c["note"])
-    p = CATALOG["power"]["PSU_5V_4A"]
-    add("Power supply", p["mpn"], 1, p["price_usd"], p["source"], p["read"], p.get("stock", "") + "; any 5-6 V >= 4 A supply works")
+    need_a = d.power["typical_grasp_a_est"]
+    ps = pick_supply(d.servo_v, need_a)
+    if ps:
+        p = ps[1]
+        add("Power supply", p["mpn"], 1, p["price_usd"], p["source"], p["read"],
+            f"{p.get('stock', '')}; any regulated {d.servo_v:g} V supply >= {need_a:.1f} A works")
+    else:
+        add("Power supply", f"none in the catalog at {d.servo_v:g} V", 1, None, None, None, "source one before building")
     j = CATALOG["power"]["DC_JACK_5521"]
     add("DC jack", j["mpn"], 1, j["price_usd"], None, None, "price estimate")
     hw = CATALOG["hardware"]
@@ -77,7 +83,7 @@ def wiring(d: Design, outdir: Path):
     if s["kind"] == "pwm":
         pins = ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10"]
         lines = ['graph wiring {', '  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];',
-                 f'  psu [label="5-6 V >= 4 A supply\\n(5.5x2.1 mm jack)", fillcolor="#fde8c8"];',
+                 f'  psu [label="{d.servo_v:g} V >= {max(2, math.ceil(d.power["typical_grasp_a_est"]))} A supply\\n(5.5x2.1 mm jack)", fillcolor="#fde8c8"];',
                  '  mcu [label="XIAO ESP32C3\\n(powered by USB-C from your computer)"];', '  pc [label="Computer\\n(USB serial 115200)"];',
                  '  pc -- mcu [label="USB-C"];']
         for i in range(d.n_servos):

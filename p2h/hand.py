@@ -18,9 +18,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
-from build123d import Box, Cylinder, Pos, Rot, Sphere, Plane, Compound, mirror, export_step, export_stl
+from build123d import (Axis, Box, Circle, Compound, Cylinder, Plane, Polyline, Pos, Rot, Sphere, chamfer, export_step,
+                       export_stl, extrude, fillet, make_hull, mirror)
 
-from .cad import bx, cyl_y, FREE, TAP
+from .cad import BEVEL, FREE, TAP, TIP_R, bevel_y, bx, cyl_y, distal_segment
 from .sizing import CATALOG, Design, servo_torque
 
 BALL_R = 2.4      # M2 ball link ball, ~4.8 mm (estimate; check the kit you buy)
@@ -159,10 +160,10 @@ def finger_rigid(g: HandGeom, pad=False):
     """One curved rigid finger with base fork and two dorsal ears carrying ball studs."""
     T, W, L1, L2, c = g.T, g.W, g.L1, g.L2, g.c
     prox = bx(-T / 2, T / 2, -W / 2, W / 2, 0, L1) + cyl_y(0, 0, T / 2, -W / 2, W / 2)
-    dist = bx(-T / 2, T / 2, -W / 2, W / 2, 0, L2 - T / 2) + cyl_y(0, L2 - T / 2, T / 2, -W / 2, W / 2)
+    prox = bevel_y((prox + cyl_y(0, L1, T / 2, -W / 2, W / 2)).clean())
+    dist = (distal_segment(T, W, L2, 0) + bevel_y(cyl_y(0, 0, T / 2, -W / 2, W / 2)))
     dist = Pos(0, 0, L1) * Rot(0, g.bend_deg, 0) * dist
-    knee = Pos(0, 0, L1) * cyl_y(0, 0, T / 2, -W / 2, W / 2)
-    f = prox + dist + knee
+    f = prox + dist
     # fork slot for the knuckle post + flexion pin
     f -= bx(-T / 2 - 1, T / 2 + 1, -(g.tongue_w / 2 + c), g.tongue_w / 2 + c, -T / 2 - 1, T / 2 + c + 0.5)
     f -= cyl_y(0, 0, FREE / 2, -W / 2 - 1, 0)
@@ -179,7 +180,7 @@ def finger_rigid(g: HandGeom, pad=False):
 
 
 def finger_pad(g: HandGeom):
-    p = bx(g.T / 2, g.T / 2 + 1.5, -g.W / 2 + 0.5, g.W / 2 - 0.5, 4, g.L2 - g.T / 2 + 2)
+    p = bx(g.T / 2, g.T / 2 + 1.5, -g.W / 2 + BEVEL, g.W / 2 - BEVEL, 4, g.L2 - TIP_R)
     return Pos(0, 0, g.L1) * Rot(0, g.bend_deg, 0) * p
 
 
@@ -228,8 +229,10 @@ def palm_block(g: HandGeom, ys, mirrored=False):
     x0 = g.xs(-1) - off - s["tab_len_mm"] / 2 - 3
     x1 = g.xs(1) + off + s["tab_len_mm"] / 2 + 3
     half = max(g.pitch / 2, g.s_ball + 3.75) + 2.5
-    y0, y1 = min(ys) - half, max(ys) + half
+    y0, y1 = min(ys) - half, max(ys) + half + 6.5     # +6.5: solid wall for the plate screws beside the lower servo
     p = bx(x0, x1, y0, y1, bot, top)
+    p = chamfer(p.edges().filter_by(Axis.Z), 2.0)
+    p = chamfer(p.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
     for yj in ys:
         # abduction lugs (front and back of the knuckle post)
         for sx in (1, -1):
@@ -257,6 +260,79 @@ def palm_block(g: HandGeom, ys, mirrored=False):
         for zz in (bot + 4, top - 4):
             p -= cyl_x(yy, zz, TAP / 2, x1 - 6, x1 + 1)
     return p
+
+
+PLATE_T = 5.0
+
+
+def _screw_spots(block, n=4, depth=9.0, wall=2.0, step=0.5):
+    """Up to n spread-out (x, y) spots on the block's underside where a screw boss is fully solid:
+    `depth` mm of material with `wall` mm radius all round. Sampled on the mesh, then confirmed on the B-rep."""
+    from .render import to_mesh
+    m = to_mesh(block)
+    lo, hi = m.bounds
+    xs, ys = np.arange(lo[0] + wall + 0.6, hi[0] - wall - 0.5, step), np.arange(lo[1] + wall + 0.6, hi[1] - wall - 0.5, step)
+    ang = np.linspace(0, 2 * math.pi, 8, endpoint=False)
+    ring = np.array([[0, 0]] + [[wall * math.cos(a), wall * math.sin(a)] for a in ang])
+    zs = lo[2] + np.array([0.2, depth / 3, 2 * depth / 3, depth])
+    grid = np.array([(x, y) for x in xs for y in ys])
+    ok = np.ones(len(grid), bool)
+    for z in zs[::-1]:                      # deepest first: it rejects most spots
+        for r in ring:
+            idx = np.flatnonzero(ok)
+            if len(idx) == 0:
+                return []
+            q = np.column_stack([grid[idx] + r, np.full(len(idx), z)])
+            ok[idx] = m.contains(q)
+    pts = [tuple(map(float, q)) for q in grid[ok]]
+    chosen = []
+    for sx, sy in ((-1, -1), (1, 1), (-1, 1), (1, -1))[:n]:   # the solid spot nearest each corner
+        for x, y in sorted(pts, key=lambda p: -(sx * p[0] + sy * p[1]))[:20]:
+            if all(math.hypot(x - u, y - v) > 6 for u, v in chosen):
+                boss = Pos(x, y, float(lo[2]) + depth / 2) * Cylinder(wall - 0.05, depth)
+                if (boss - block).volume < 0.5:
+                    chosen.append((x, y))
+                    break
+    return chosen
+
+
+def chassis(g: HandGeom):
+    """The two palm blocks (thumb in its own module frame) and the plate that joins them.
+    Returns (palm_fingers, palm_thumb, plate, screw positions in the hand frame)."""
+    pf, pt = palm_block(g, g.ys), palm_block(g, [0.0])
+    sf, st = _screw_spots(pf), _screw_spots(pt)
+    bf, bt = pf.bounding_box(), pt.bounding_box()
+    bot = bf.min.Z
+    corners = [(bf.min.X, bf.min.Y), (bf.min.X, bf.max.Y), (bf.max.X, bf.min.Y), (bf.max.X, bf.max.Y),
+               (g.S_h - bt.min.X, bt.min.Y), (g.S_h - bt.min.X, bt.max.Y), (g.S_h - bt.max.X, bt.min.Y), (g.S_h - bt.max.X, bt.max.Y)]
+    r = 5.0
+    cx, cy = [c[0] for c in corners], [c[1] for c in corners]
+    mid = ((min(cx) + max(cx)) / 2, (min(cy) + max(cy)) / 2)
+    edges = [e for x, y in corners for e in (Pos(x + (r if x < mid[0] else -r), y + (r if y < mid[1] else -r)) * Circle(r)).edges()]
+    plate = Pos(0, 0, bot - PLATE_T) * extrude(make_hull(edges), PLATE_T)
+    plate = chamfer(plate.faces().sort_by(Axis.Z)[0].edges(), 1.0)
+    # windows under every horn and rod sweep (the lower horns reach below the blocks)
+    for x0, ys, mir in ((0.0, g.ys, 1), (g.S_h, [0.0], -1)):
+        for yj in ys:
+            for side in (1, -1):
+                z = g.z1 if side > 0 else g.z2
+                for yc, hw in ((g.y_horn, HORN_T / 2 + 1.0), (g.s_ball, BALL_R + 1.0)):
+                    plate -= Pos(x0 + mir * g.xs(side), yj + side * yc, z) * (Rot(90, 0, 0) * Cylinder(g.r_h + 4.0, 2 * hw))
+    # lightening slots across the open middle
+    lo, hi = bf.max.X + 5, g.S_h - bt.max.X - 5
+    n = int((hi - lo) // 9)
+    for k in range(n):
+        slot = Pos((lo + hi) / 2 + (k - (n - 1) / 2) * 9.0, 0, bot - PLATE_T / 2) * Box(4.5, 0.55 * bt.size.Y, PLATE_T + 2)
+        plate -= fillet(slot.edges().filter_by(Axis.Z), 2.2)
+    screws = [(x, y) for x, y in sf] + [(g.S_h - x, y) for x, y in st]
+    for x, y in screws:
+        plate -= Pos(x, y, bot - PLATE_T / 2) * Cylinder(FREE / 2, PLATE_T + 2)
+        plate -= Pos(x, y, bot - PLATE_T + 1.1) * Cylinder(2.2, 2.2)       # screw head recess
+    for x, y in sf:
+        pf -= Pos(x, y, bot + 4.4) * Cylinder(TAP / 2, 8.8)
+    for x, y in st:
+        pt -= Pos(x, y, bot + 4.4) * Cylinder(TAP / 2, 8.8)
+    return pf, pt, plate, screws
 
 
 def hand_parts(g: HandGeom):
@@ -309,10 +385,10 @@ def hand_assembly(g: HandGeom, parts, fingers_deg, thumb_deg, abd_deg=(0, 0, 0))
     mod, _ = module_assembly(g, parts, 0, thumb_deg)
     for k, v in mod.items():
         out[f"thumb_{k}"] = (Pos(g.S_h, 0, 0) * mirror(v, Plane.YZ), cols[k])
-    out["palm"] = (palm_block(g, g.ys), (0.75, 0.75, 0.78, 1))
-    out["palm_thumb"] = (Pos(g.S_h, 0, 0) * mirror(palm_block(g, [0.0]), Plane.YZ), (0.75, 0.75, 0.78, 1))
-    pb = out["palm"][0].bounding_box()
-    out["bridge"] = (bx(pb.max.X - 1, g.S_h - (pb.max.X) + 1 + 0, -12, 12, pb.min.Z, pb.min.Z + 5), (0.75, 0.75, 0.78, 1))
+    pf, pt, plate, _ = chassis(g)
+    out["palm"] = (pf, (0.75, 0.75, 0.78, 1))
+    out["palm_thumb"] = (Pos(g.S_h, 0, 0) * mirror(pt, Plane.YZ), (0.75, 0.75, 0.78, 1))
+    out["chassis_plate"] = (plate, (0.75, 0.75, 0.78, 1))
     return out
 
 
@@ -416,7 +492,7 @@ def export_segments(g: HandGeom, outdir: Path):
     outdir.mkdir(parents=True, exist_ok=True)
     T, W = g.T, g.W
     seg_p = bx(-T / 2, T / 2, -W / 2, W / 2, 0, g.L1) + cyl_y(0, 0, T / 2, -W / 2, W / 2)
-    seg_d = Pos(0, 0, g.L1) * Rot(0, g.bend_deg, 0) * (bx(-T / 2, T / 2, -W / 2, W / 2, 0, g.L2 - T / 2) + cyl_y(0, g.L2 - T / 2, T / 2, -W / 2, W / 2))
+    seg_d = Pos(0, 0, g.L1) * Rot(0, g.bend_deg, 0) * distal_segment(T, W, g.L2, 0)
     pads = finger_pad(g)
     for n, s in (("seg_prox", seg_p), ("seg_dist", seg_d), ("pad", pads)):
         export_stl(s, str(outdir / f"{n}.stl"))

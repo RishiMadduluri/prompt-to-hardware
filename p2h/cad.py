@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import math
 
-from build123d import (Box, Cylinder, Pos, Rot, Compound, Location, Plane, Axis, mirror,
-                       export_step, export_stl, Mode)
+from build123d import (Axis, Box, Circle, Compound, Cylinder, Plane, Polyline, Pos, Rot, chamfer,
+                       export_step, export_stl, extrude, fillet, make_hull, mirror)
 
 from .sizing import CATALOG, Design, solve_fourbar
 
@@ -21,6 +21,8 @@ TP = 3.0      # idler plate thickness (y)
 TAP = 1.7     # M2 self-tapping hole in PLA
 FREE = 2.3    # M2 clearance hole
 BASE_T = 4.0  # base plate thickness
+BEVEL = 1.2   # chamfer on the side faces of the fingers (no sharp edges, easy to print)
+TIP_R = 3.5   # fingertip radius after the dorsal taper
 
 
 def bx(x0, x1, y0, y1, z0, z1):
@@ -29,6 +31,30 @@ def bx(x0, x1, y0, y1, z0, z1):
 
 def cyl_y(x, z, r, y0, y1):
     return Pos(x, (y0 + y1) / 2, z) * (Rot(90, 0, 0) * Cylinder(r, abs(y1 - y0)))
+
+
+def bevel_y(s, c=BEVEL):
+    """Chamfer the outline of both side (+/-Y) faces."""
+    bb = s.bounding_box().size
+    c = min(c, 0.2 * bb.X, 0.2 * bb.Y)          # thin parts still build, so the wall check can judge them
+    f = s.faces().sort_by(Axis.Y)
+    return chamfer(f[0].edges() + f[-1].edges(), c)
+
+
+def hull_y(circles, points, y0, y1):
+    """Convex hull, in the XZ plane, of circles (x, z, r) and points (x, z), extruded from y0 to y1."""
+    # Plane.XZ has normal -Y and local (x, y) = world (x, z)
+    edges = [e for x, z, r in circles for e in (Pos(x, z) * Circle(r)).edges()]
+    if points:
+        edges += list(Polyline(*points, close=True).edges())
+    return Pos(0, y1, 0) * (Plane.XZ * extrude(make_hull(edges), abs(y1 - y0)))
+
+
+def distal_segment(T, W, L2, z0, bevel=BEVEL):
+    """Tapered fingertip from z0 to L2: flat palmar face at x = +T/2, dorsal side sloping to a TIP_R nose."""
+    r = min(TIP_R, T / 2)
+    zs = z0 + 0.35 * (L2 - z0)          # taper starts here
+    return bevel_y(hull_y([(T / 2 - r, L2 - r, r)], [(-T / 2, z0), (T / 2, z0), (-T / 2, zs)], -W / 2, W / 2), bevel)
 
 
 def y_link(d: Design):
@@ -54,6 +80,7 @@ def servo_info(d: Design):
 def proximal(d: Design):
     T, W, L1, c = d.T, d.W, d.L1, d.clearance
     p = bx(-T / 2, T / 2, -W / 2, W / 2, 0, L1) + cyl_y(0, 0, T / 2, -W / 2, W / 2) + cyl_y(0, L1, T / 2, -W / 2, W / 2)
+    p = bevel_y(p.clean())
     # fork slot for the distal tongue
     p -= bx(-T / 2 - 1, T / 2 + 1, -(d.tongue_w / 2 + c), d.tongue_w / 2 + c, L1 - T / 2 - c - 0.5, L1 + T / 2 + 1)
     # PIP pin: free hole in -Y cheek, tap in +Y cheek (screw head on -Y side, tip flush on +Y)
@@ -76,13 +103,16 @@ def distal(d: Design):
     T, W, L2, c, wt = d.T, d.W, d.L2, d.clearance, d.tongue_w
     z_full = T / 2 + c + 0.5
     p = bx(-T / 2, T / 2, -wt / 2, wt / 2, 0, z_full + 1) + cyl_y(0, 0, T / 2, -wt / 2, wt / 2)
-    p += bx(-T / 2, T / 2, -W / 2, W / 2, z_full, L2 - T / 2) + cyl_y(0, L2 - T / 2, T / 2, -W / 2, W / 2)
+    p += distal_segment(T, W, L2, z_full)
     # PIP bore
     p -= cyl_y(0, 0, FREE / 2, -W, W)
     # dorsal knuckle ear carrying the coupler pivot D
     dx, dz = d.fourbar.D
     ear_r = 3.0
     p += bx(dx - ear_r + 0.5, -T / 2 - 1.0, -W / 2, W / 2, dz - ear_r, dz + ear_r) + cyl_y(dx, dz, ear_r, -W / 2, W / 2)
+    # gusset from the ear into the back of the fingertip (above the fork, so it never meets the proximal)
+    p += hull_y([], [(dx - 1.5, dz + ear_r - 0.4), (-T / 2 - 1.0, dz), (-T / 2 - 1.0, z_full), (-T / 2 + 1.0, z_full),
+                     (-T / 2 + 1.0, z_full + 6)], -W / 2 + BEVEL, W / 2 - BEVEL)
     p += bx(-T / 2 - 1.2, -T / 2 + 0.5, -wt / 2, wt / 2, dz - ear_r, dz + ear_r)  # bridge inside the slot
     p -= cyl_y(dx, dz, TAP / 2, W / 2 - 6, W / 2 + 1)
     return p
@@ -94,7 +124,7 @@ PAD_T = 1.5
 def pad_box(d: Design):
     """TPU fingertip pad glued to the distal's palmar face: (x0, x1, y0, y1, z0, z1) in distal frame."""
     z0 = d.T / 2 + d.clearance + 1.5
-    return (d.T / 2, d.T / 2 + PAD_T, -d.W / 2 + 0.5, d.W / 2 - 0.5, z0, d.L2 - d.T / 2 + 2)
+    return (d.T / 2, d.T / 2 + PAD_T, -d.W / 2 + BEVEL, d.W / 2 - BEVEL, z0, d.L2 - TIP_R)
 
 
 def pad(d: Design):
@@ -173,21 +203,30 @@ def base_gripper(d: Design):
     x_min = min(xs) - off - s["tab_len_mm"] / 2 - 4
     x_max = max(xs) + off + s["tab_len_mm"] / 2 + 4
     base = bx(x_min, x_max, y_w0 - 2, yp1 + 2, z_top - BASE_T, z_top)
+    base = fillet(base.edges().filter_by(Axis.Z), 5.0)
+    base = chamfer(base.faces().sort_by(Axis.Z)[-1].edges(), 0.8)
+    # lightening slots between the two finger stations
+    inner = (max(xs) - min(xs)) / 2 - 13.0
+    n_slot = int(2 * inner // 9)
+    for k in range(n_slot):
+        cx = (k - (n_slot - 1) / 2) * 9.0
+        slot = Pos(cx, (y_w0 + yp1) / 2, z_top - BASE_T / 2) * Box(4.5, (yp1 - y_w0) - 12, BASE_T + 2)
+        base -= fillet(slot.edges().filter_by(Axis.Z), 2.2)
     gx, gz = d.fourbar.G
     for name, xm, mir in finger_frames(d):
         sg = -1 if mir else 1
         # servo wall with body cutout and tab screw taps
         cx = xm - sg * off
-        wall = bx(cx - s["tab_len_mm"] / 2 - 2, cx + s["tab_len_mm"] / 2 + 2, y_w0, y_w1, z_top, Wd / 2 + 4)
+        wall = bx(cx - s["tab_len_mm"] / 2 - 2, cx + s["tab_len_mm"] / 2 + 2, y_w0, y_w1, z_top - 0.5, Wd / 2 + 4)
+        wall = fillet(wall.edges().filter_by(Axis.Y).group_by(Axis.Z)[-1], 3.0)
         wall -= bx(cx - L / 2 - 0.3, cx + L / 2 + 0.3, y_w0 - 1, y_w1 + 1, -Wd / 2 - 0.3, Wd / 2 + 0.3)
         for hx in (cx - s["tab_hole_spacing_mm"] / 2, cx + s["tab_hole_spacing_mm"] / 2):
             wall -= cyl_y(hx, 0, TAP / 2, y_w0 - 1, y_w1 + 1)
         base += wall
         # idler plate: hull-like bar from the base up to the MCP and G pivots
         g_x = xm + sg * gx
-        top = max(gz, 0) + 4.5
-        lo_x, hi_x = min(xm, g_x) - 4.5, max(xm, g_x) + 4.5
-        plate = bx(lo_x, hi_x, yp0, yp1, z_top, top)
+        lo_x, hi_x = min(xm, g_x) - 7.5, max(xm, g_x) + 7.5
+        plate = hull_y([(xm, 0, 4.5), (g_x, gz, 4.5)], [(lo_x, z_top - 0.5), (hi_x, z_top - 0.5), ((lo_x + hi_x) / 2, z_top)], yp0, yp1)
         plate -= cyl_y(xm, 0, FREE / 2, yp0 - 1, yp1 + 1)
         plate -= cyl_y(g_x, gz, TAP / 2, yp0 - 1, yp1 + 1)
         base += plate

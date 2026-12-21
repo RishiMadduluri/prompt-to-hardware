@@ -1,10 +1,10 @@
 {
   "summary": {
-    "defects": 20,
-    "caught": 20,
+    "defects": 21,
+    "caught": 21,
     "controls": 3,
     "controls_passed": 3,
-    "wall_s": 70
+    "wall_s": 64
   },
   "rows": [
     {
@@ -17,7 +17,7 @@
       },
       "expected": "pass",
       "correct": true,
-      "s": 9.9
+      "s": 10.8
     },
     {
       "part": "A",
@@ -29,7 +29,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.4
+      "s": 9.8
     },
     {
       "part": "A",
@@ -41,7 +41,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.3
+      "s": 9.7
     },
     {
       "part": "A",
@@ -53,7 +53,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.6
+      "s": 9.1
     },
     {
       "part": "A",
@@ -237,7 +237,7 @@
       "caught_by": null,
       "expected": "pass",
       "correct": true,
-      "s": 9.6
+      "s": 8.9
     },
     {
       "part": "B",
@@ -246,7 +246,7 @@
       "caught_by": "aperture",
       "expected": "reject",
       "correct": true,
-      "s": 7.3
+      "s": 4.3
     },
     {
       "part": "B",
@@ -255,7 +255,7 @@
       "caught_by": "interference",
       "expected": "reject",
       "correct": true,
-      "s": 8.1
+      "s": 7.6
     },
     {
       "part": "B",
@@ -264,7 +264,7 @@
       "caught_by": "dfm",
       "expected": "reject",
       "correct": true,
-      "s": 3.4
+      "s": 2.1
     },
     {
       "part": "B",
@@ -273,7 +273,7 @@
       "caught_by": "torque",
       "expected": "reject",
       "correct": true,
-      "s": 1.5
+      "s": 0.5
     },
     {
       "part": "B",
@@ -320,6 +320,15 @@
     },
     {
       "part": "B",
+      "defect": "5 V supply in the BOM of a 6 V design",
+      "failed_checks": [
+        "supply_matches_design"
+      ],
+      "expected": "reject",
+      "correct": true
+    },
+    {
+      "part": "B",
       "defect": "$40.42 on a $40 budget",
       "status": "NEAR_FEASIBLE",
       "expected": "reject",
@@ -329,7 +338,7 @@
       "part": "B",
       "defect": "object wider than the open fingers (85 mm vs 72 mm gap)",
       "held": false,
-      "initial_penetration_mm": 3.33,
+      "initial_penetration_mm": 3.31,
       "expected": "reject",
       "correct": true
     }

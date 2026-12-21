@@ -53,6 +53,32 @@ def module_interference(g, P, palm1):
     return bad
 
 
+def _solid_overlap(a, b):
+    """Shared volume in mm^3; no contact is 0, and a failed boolean raises instead of passing silently."""
+    r = a & b
+    if r is None:
+        return 0.0
+    return sum(s.volume for s in r) if isinstance(r, list) else r.volume
+
+
+def plate_interference(g, P, plate, palm_f, palm_t):
+    """The plate that joins the two palm blocks must clear every horn, rod and servo, and both blocks."""
+    bad = []
+    pt = Pos(g.S_h, 0, 0) * mirror(palm_t, Plane.YZ)
+    for n, b in (("palm_fingers", palm_f), ("palm_thumb", pt)):
+        if _solid_overlap(plate, b) > 0.5:
+            bad.append(f"chassis_plate/{n}")
+    for flex in (0, 45, 90):
+        mod, _ = hand.module_assembly(g, P, 0, flex)
+        for k, v in mod.items():
+            for j, yj in enumerate(g.ys):
+                if _solid_overlap(plate, Pos(0, yj, 0) * v) > 0.5:
+                    bad.append(f"chassis_plate/f{j}_{k}@{flex}")
+            if _solid_overlap(plate, Pos(g.S_h, 0, 0) * mirror(v, Plane.YZ)) > 0.5:
+                bad.append(f"chassis_plate/thumb_{k}@{flex}")
+    return bad
+
+
 def neighbour_abd_limit(g, P):
     """Largest abduction toward each other (both fingers) without finger-finger contact, per flex."""
     lim = {}
@@ -101,7 +127,7 @@ def sim_kinematics(g, d, meshdir):
     return rows
 
 
-def sim_grasp(g, d, meshdir, obj, close_flex, render_path=None, friction=0.9, timestep=0.0005):
+def sim_grasp(g, d, meshdir, obj, close_flex, render_path=None, friction=0.9, timestep=0.0005, on_step=None):
     import mujoco
     xml = hand.hand_mjcf(g, d, meshdir, obj, friction=friction, timestep=timestep)
     m = mujoco.MjModel.from_xml_string(xml)
@@ -128,6 +154,8 @@ def sim_grasp(g, d, meshdir, obj, close_flex, render_path=None, friction=0.9, ti
                 dd.ctrl[m.actuator(f"{n}_servom").id] = a_close[1] * frac
             dd.ctrl[0] = -0.08 + (0.06 * min(1, (t - T[1]) / 0.6) if t >= T[1] else 0)
         mujoco.mj_step(m, dd)
+        if on_step:
+            on_step(m, dd)
         step += 1
         for i in range(dd.ncon):
             c = dd.contact[i]
@@ -202,11 +230,10 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
     log.append(f"- workspace (horns within +/-80 deg): flexion 0-{fmax} deg at zero abduction; abduction {min(abd30)}..{max(abd30)} deg at 30 deg flexion")
     # CAD
     P = hand.hand_parts(g)
-    palm_f = hand.palm_block(g, g.ys)
-    palm_t = hand.palm_block(g, [0.0])
+    palm_f, palm_t, plate, plate_screws = hand.chassis(g)
     printed = {"finger": (P["finger"], len(g.ys) + 1, "PLA"), "knuckle": (P["knuckle"], len(g.ys) + 1, "PLA"),
                "horn_lever": (P["horn"], 2 * (len(g.ys) + 1), "PLA"), "palm_fingers": (palm_f, 1, "PLA"),
-               "palm_thumb": (palm_t, 1, "PLA"), "pad_tpu": (P["pad"], len(g.ys) + 1, "TPU95A")}
+               "palm_thumb": (palm_t, 1, "PLA"), "chassis_plate": (plate, 1, "PLA"), "pad_tpu": (P["pad"], len(g.ys) + 1, "TPU95A")}
     (out / "step").mkdir(exist_ok=True); (out / "stl").mkdir(exist_ok=True)
     dfm = {}
     for name, (shp, cnt, mat) in printed.items():
@@ -222,6 +249,13 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
     # interference
     inter = module_interference(g, P, palm_t)
     log.append(f"- module interference over flex 0-90 x abd -15..15: {len(inter)} overlaps" + (f": {inter[:6]}" if inter else ""))
+    hits = plate_interference(g, P, plate, palm_f, palm_t)
+    log.append(f"- chassis plate: {len(plate_screws)} M2 screws into solid palm material; overlaps with moving parts over flex 0-90: {hits or 'none'}")
+    inter = inter + hits
+    for name, on in (("finger", lambda x: x < g.S_h / 2), ("thumb", lambda x: x >= g.S_h / 2)):
+        k = sum(on(x) for x, _ in plate_screws)
+        if k < 3:
+            inter = inter + [f"chassis_plate: only {k} screws hold the {name} palm (need 3)"]
     nb = neighbour_abd_limit(g, P)
     log.append(f"- neighbour fingers abducting toward each other stay clear up to {nb} deg (by flexion)")
     thl = thumb_closing_limit(g, P)
@@ -274,7 +308,7 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
     res = {"status": status, "fails": fails, "near_misses": near, "torque_margin": round(m, 3),
            "jacobian": jt, "workspace_flex_max": fmax, "abd_range_flex30": [min(abd30), max(abd30)], "dfm": dfm,
            "interference": inter, "neighbour_abd_limit": nb, "thumb_limit": thl, "sim_kinematics": kin, "grasps": grasps,
-           "bom_total": bom["total"], "mass_g": bom["mass_g"]}
+           "plate_screws": len(plate_screws), "bom_total": bom["total"], "mass_g": bom["mass_g"]}
     (out / "checks.json").write_text(json.dumps(res, indent=2, default=str))
     (out / "design.json").write_text(json.dumps({"design": json.loads(d.to_json()), "hand_geom": g.__dict__}, indent=2, default=str))
     (out / "spec.json").write_text(spec.to_json())
@@ -284,12 +318,22 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
     return res
 
 
+def supply_row(d):
+    from .sizing import pick_supply
+    ps = pick_supply(d.servo_v, d.power["typical_grasp_a_est"])
+    if ps is None:
+        return ("Power supply", f"none in the catalog at {d.servo_v:g} V", 1, 0.0, None, "source one before building; price not included")
+    p = ps[1]
+    note = f"{p['stock']} when read; {p['a']:g} A covers a typical grasp ({d.power['typical_grasp_a_est']} A est.), not all servos stalled ({d.power['all_stalled_a']} A est.)"
+    return ("Power supply", p["mpn"], 1, p["price_usd"], p["source"], note)
+
+
 def hand_bom(d, g, dfm, out):
     s = CATALOG["servos"][g.servo]
     n_mod = len(g.ys) + 1
     rows = [("Servo", s["mpn"], 2 * n_mod, s["price_usd"], s["source"], s.get("stock", "")),
             ("Bus servo driver", CATALOG["controllers"]["WAVESHARE_BUS_SERVO_A"]["mpn"], 1, 4.99, CATALOG["controllers"]["WAVESHARE_BUS_SERVO_A"]["source"], "set the supply to the servo voltage"),
-            ("Power supply", CATALOG["power"]["PSU_5V_4A"]["mpn"], 1, 14.95, CATALOG["power"]["PSU_5V_4A"]["source"], "out of stock when read; any 5-6 V >= 4 A"),
+            supply_row(d),
             ("M2 ball links (ball stud + socket)", "M2 RC ball link set", 4 * n_mod, 0.6, None, "price estimate, no page read"),
             ("M2 threaded rod or 2 mm steel rod for pushrods", f"rods {hand.rod_len(g, 1):.0f} and {hand.rod_len(g, -1):.0f} mm between ball centres", 2 * n_mod, 0.3, None, "price estimate"),
             ("Fasteners", "M2 screw kit", 1, 10.0, None, "price estimate"),
@@ -385,7 +429,8 @@ def write_hand_assembly(g, d, res, bom, out):
           f"Estimated ${bom['total']}, {bom['mass_g']} g.\n", "![open](renders/hand_open.png)\n", "![closing](renders/hand_closed.png)\n"]
     steps = [
         ("Print", "PLA for fingers, knuckles, horn levers and the two palm blocks; TPU 95A for the pads. Orientation per part is in `checks.json` (dfm). "
-                  "Print one palm for the finger row and one for the thumb; the bridge between them is v2 (use a flat plate and 4 screws for now)."),
+                  "Print one palm for the finger row and one for the thumb, plus the chassis plate that joins them."),
+        ("Join the palms", f"Screw both palm blocks to the chassis plate with {res['plate_screws']}x M2x12 from below; the plate sets the thumb spacing ({g.S_h:.0f} mm)."),
         ("Set servo IDs", f"Give each servo its ID on the bus before mounting: finger k gets IDs 2k+1 ('+' servo, upper) and 2k+2 ('-' servo, lower). Centre them all (position 512)."),
         ("Mount servos", "Slide each servo into its pocket from the palmar face, shaft toward its horn slot; screw the palm cover plate over the pockets (cover plate is not generated yet: cut a 2 mm sheet or print a flat plate)."),
         ("Horn levers", f"Screw a horn lever ({g.r_h:.0f} mm) to each round horn, pointing toward the back of the hand when the servo is centred; press on and fix."),

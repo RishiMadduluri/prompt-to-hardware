@@ -76,6 +76,9 @@ def repair_rules(stage, report, spec: DesignSpec, over: dict, tried: set):
         if any("servo" in k for k in report):
             return None  # the servo body itself collides: this layout cannot take it
         return once(f"clear{len(tried)}", "raise clearances +0.2 mm", None, {"clearance": over.get("clearance_cur", 0.3) + 0.2})
+    if stage == "shake":   # geometry only, so it costs nothing
+        return once("short", "shorten fingers 12% for a shorter moment arm (more grip force)", None,
+                    {"L1": over.get("L1_cur") * 0.88, "L2": over.get("L2_cur") * 0.88})
     if stage == "grasp":
         if not spec.tpu_pads:
             r = once("tpu", "add TPU 95A fingertip pads (friction 0.5 -> 0.9)", {"tpu_pads": True, "friction": 0.9})
@@ -84,6 +87,9 @@ def repair_rules(stage, report, spec: DesignSpec, over: dict, tried: set):
         if spec.supply_v < min(6.0, smax) and not spec.supply_locked:
             r = once("volt", f"raise supply to {min(6.0, smax)} V for more torque", {"supply_v": min(6.0, smax)})
             if r: return r
+        r = once("short", "shorten fingers 12% for a shorter moment arm (more grip force)", None,
+                 {"L1": over.get("L1_cur") * 0.88, "L2": over.get("L2_cur") * 0.88})
+        if r: return r
         if spec.actuator_locked or not _stronger_exists(spec, report["servo"]):
             return None  # the user named this servo: never swap it silently
         return once("bigger", "switch to the next stronger servo", {"actuator_pref": "auto"}, {"exclude_servos": (report["servo"],)})
@@ -220,6 +226,13 @@ def run(prompt: str | None, out: Path, spec_json: Path | None = None, use_llm=Fa
             if rep:
                 _apply(spec, over, rep)
                 continue
+        elif nshake < len(suite) and it < max_iter:
+            rep = repair_rules("shake", {"suite": suite}, spec, over, tried)
+            if rep:
+                log.append(f"- WEAK: objects slip when shaken. Repair: {rep[0]}")
+                _apply(spec, over, rep)
+                continue
+            log.append("- NOTE: some objects still slip when shaken; no repair left (reported, not a gate)")
         physics_ok = nhold == len(suite)
         b_est = outputs.bom(d, dfm, out, tpu_pads=spec.tpu_pads)
         req = requirement_gate(spec, b_est)

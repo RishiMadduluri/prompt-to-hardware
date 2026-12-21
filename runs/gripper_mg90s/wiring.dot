@@ -1,6 +1,6 @@
 graph wiring {
   rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  psu [label="5-6 V >= 4 A supply\n(5.5x2.1 mm jack)", fillcolor="#fde8c8"];
+  psu [label="6 V >= 2 A supply\n(5.5x2.1 mm jack)", fillcolor="#fde8c8"];
   mcu [label="XIAO ESP32C3\n(powered by USB-C from your computer)"];
   pc [label="Computer\n(USB serial 115200)"];
   pc -- mcu [label="USB-C"];

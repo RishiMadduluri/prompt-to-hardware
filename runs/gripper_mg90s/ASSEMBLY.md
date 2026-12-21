@@ -1,6 +1,6 @@
 # Assembly guide: gripper
 
-Two-finger gripper, 2x MG90S, fingers 45 + 34 mm, MCP spacing 84 mm. Estimated cost $40.43, mass 81.2 g.
+Two-finger gripper, 2x MG90S, fingers 40 + 30 mm, MCP spacing 84 mm. Estimated cost $45.12, mass 76.4 g.
 
 ![assembled](renders/assembly_open.png)
 
@@ -12,11 +12,11 @@ Print in PLA, 0.2 mm layers, 4 perimeters, 25% infill, in the orientation listed
 
 | Part | Qty | Orientation (rotation from the STEP) | Support area | Est. grams |
 |---|---|---|---|---|
-| proximal | 2 | x-90 | 136.2 mm2 | 5.99 |
-| distal | 2 | x+90 | 141.5 mm2 | 4.59 |
-| link | 2 | x+90 | 0.0 mm2 | 0.4 |
-| base | 1 | as-modelled | 191.3 mm2 | 16.87 |
-| pad_tpu | 2 | y-90 | 0.0 mm2 | 0.33 |
+| proximal | 2 | y+90 | 135.1 mm2 | 5.17 |
+| distal | 2 | x180 | 102.4 mm2 | 3.99 |
+| link | 2 | x+90 | 0.0 mm2 | 0.37 |
+| base | 1 | as-modelled | 191.3 mm2 | 14.99 |
+| pad_tpu | 2 | y+90 | 0.0 mm2 | 0.25 |
 
 ## 2. Clean the holes
 
@@ -60,7 +60,7 @@ Follow `wiring.png`: supply V+ and GND to the servo red and brown wires, signals
 
 ## 12. First motion
 
-Send `p 5`, then `p 15`, then `c`. The firmware stops at 22 deg, where the fingertips touch. If they touch earlier, lower CLOSE_LIMIT.
+Send `p 5`, then `p 15`, then `c`. The firmware stops at 26 deg, where the fingertips touch. If they touch earlier, lower CLOSE_LIMIT.
 
 ## 13. Acceptance test
 

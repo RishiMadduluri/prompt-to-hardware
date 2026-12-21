@@ -71,26 +71,27 @@ Prompt: 'design an Amazing Hand style robot hand that can pick up a 150 g bottle
 - chose layout: dorsal=False r_h=15.0 dz=14.0: flex 0-90, torque margin 1.16, 0 overlaps
 - linkage Jacobian [[0.745, 0.57], [-0.746, 0.569]]: usable flexion torque 0.0838 N*m, abduction 0.1097 N*m (2 servos, 50% derate) vs required 0.073 -> margin 1.16 (pass)
 - workspace (horns within +/-80 deg): flexion 0-90 deg at zero abduction; abduction -20..20 deg at 30 deg flexion
-- DFM: finger x4: ok (x180, overhang 160.9 mm2, wall p1 2.57 mm, 7.14 g); knuckle x4: ok (y+90, overhang 33.1 mm2, wall p1 2.85 mm, 0.83 g); horn_lever x8: ok (x+90, overhang 0.0 mm2, wall p1 2.15 mm, 0.28 g); palm_fingers x1: ok (y+90, overhang 1981.6 mm2, wall p1 1.05 mm, 28.75 g); palm_thumb x1: ok (y-90, overhang 742.5 mm2, wall p1 1.1 mm, 12.84 g); pad_tpu x4: ok (x+90, overhang 0.0 mm2, wall p1 1.5 mm, 0.26 g)
+- DFM: finger x4: ok (as-modelled, overhang 202.5 mm2, wall p1 2.27 mm, 6.6 g); knuckle x4: ok (y+90, overhang 33.1 mm2, wall p1 2.85 mm, 0.83 g); horn_lever x8: ok (x-90, overhang 0.0 mm2, wall p1 2.15 mm, 0.28 g); palm_fingers x1: ok (y-90, overhang 2210.1 mm2, wall p1 1.1 mm, 35.01 g); palm_thumb x1: ok (y-90, overhang 853.4 mm2, wall p1 1.1 mm, 19.12 g); chassis_plate x1: ok (x180, overhang 130.2 mm2, wall p1 0.88 mm, 34.72 g); pad_tpu x4: ok (x-90, overhang 0.0 mm2, wall p1 1.5 mm, 0.24 g)
 - module interference over flex 0-90 x abd -15..15: 0 overlaps
+- chassis plate: 8 M2 screws into solid palm material; overlaps with moving parts over flex 0-90: none
 - neighbour fingers abducting toward each other stay clear up to {0: 20, 45: 20, 90: 20} deg (by flexion)
 - fingers meet the thumb at 90 deg flexion (closing limit with no object)
-- closed-loop MuJoCo (rods + ball joints + connect constraints): worst |commanded - reached| = 1.8 deg over 7 targets
+- closed-loop MuJoCo (rods + ball joints + connect constraints): worst |commanded - reached| = 1.62 deg over 7 targets
   - target abd/flex [0, 20] -> horns [11.8, 11.8] -> reached [0.0, 19.8]
   - target abd/flex [0, 45] -> horns [25.2, 25.2] -> reached [0.0, 44.5]
-  - target abd/flex [0, 70] -> horns [35.3, 34.9] -> reached [0.0, 68.2]
-  - target abd/flex [10, 40] -> horns [30.5, 14.5] -> reached [9.9, 39.5]
-  - target abd/flex [-10, 40] -> horns [14.9, 30.2] -> reached [-9.9, 39.5]
+  - target abd/flex [0, 70] -> horns [35.3, 34.9] -> reached [0.0, 68.4]
+  - target abd/flex [10, 40] -> horns [30.5, 14.5] -> reached [9.9, 39.6]
+  - target abd/flex [-10, 40] -> horns [14.9, 30.2] -> reached [-9.9, 39.6]
   - target abd/flex [15, 20] -> horns [22.6, -0.4] -> reached [14.9, 19.8]
   - target abd/flex [-15, 20] -> horns [-0.0, 22.0] -> reached [-14.9, 19.8]
-  - grasp cylinder_d30 150 g: held=True (lift 92.9 mm, pen 0.52 mm, flex at end [83.3, 36.3, 83.3, 36.3]), held at -30% friction=True
-  - grasp cylinder_d50 150 g: held=True (lift 95.0 mm, pen 0.71 mm, flex at end [61.4, 25.2, 56.4, 16.9]), held at -30% friction=True
-  - grasp cylinder_d70 150 g: held=True (lift 97.3 mm, pen 0.77 mm, flex at end [49.2, 22.1, 47.7, -5.3]), held at -30% friction=True
-  - grasp sphere_d50 150 g: held=True (lift 81.5 mm, pen 0.6 mm, flex at end [83.3, 22.0, 83.3, 22.0]), held at -30% friction=False
-- gate budget_usd passed (175.42 vs 200.0 $, hard)
-- gate max_mass_g passed (192.6 vs 400.0 g, hard)
+  - grasp cylinder_d30 150 g: held=True (lift 92.8 mm, pen 0.5 mm, flex at end [83.7, 34.8, 83.7, 34.8]), held at -30% friction=True
+  - grasp cylinder_d50 150 g: held=True (lift 94.6 mm, pen 0.55 mm, flex at end [81.1, 29.8, 80.6, 11.2]), held at -30% friction=True
+  - grasp cylinder_d70 150 g: held=True (lift 96.6 mm, pen 0.84 mm, flex at end [53.1, 20.9, 47.3, -5.5]), held at -30% friction=True
+  - grasp sphere_d50 150 g: held=True (lift 81.7 mm, pen 0.62 mm, flex at end [83.7, 20.6, 83.7, 20.6]), held at -30% friction=False
+- gate budget_usd passed (176.32 vs 200.0 $, hard)
+- gate max_mass_g passed (237.6 vs 400.0 g, hard)
 - STATUS PASS
 
 ## Build pack (PASS)
-- BOM $175.42 (budget $200.0), mass 192.6 g (budget 400.0 g)
-- wall time 182 s
+- BOM $176.32 (budget $200.0), mass 237.6 g (budget 400.0 g)
+- wall time 249 s

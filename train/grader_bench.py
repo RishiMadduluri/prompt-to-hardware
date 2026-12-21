@@ -123,6 +123,8 @@ def part_b():
         bp_case("PIP screw missing from the fastener list", fast=[f for f in b["fasteners"] if not f[0].startswith("M2x16")], check="fasteners_complete")
         bp_case("bus-servo driver for a PWM servo", rows_=[dict(r, item="Bus servo driver") if r["item"] == "Controller" else r for r in b["rows"]], check="controller_matches_servo")
         bp_case("one servo short in the BOM", rows_=[dict(r, qty=r["qty"] - 1) if r["item"] == "Servo" else r for r in b["rows"]], check="servo_count")
+        five = next(p["mpn"] for p in outputs.CATALOG["power"].values() if p.get("v") == 5.0)
+        bp_case("5 V supply in the BOM of a 6 V design", rows_=[dict(r, mpn=five) if r["item"] == "Power supply" else r for r in b["rows"]], check="supply_matches_design")
         # budget overrun is a hard requirement
         req = agent.requirement_gate(parse_prompt(BRIEF + ", under $40"), dict(b, total_usd=40.42))
         rows.append({"part": "B", "defect": "$40.42 on a $40 budget", "status": req["status"], "expected": "reject", "correct": req["status"] != "PASS"})

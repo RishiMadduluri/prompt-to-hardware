@@ -122,8 +122,8 @@ def pad_geom(d, mirrored, mu):
             f'size="{(x1-x0)/2*mm} {(y1-y0)/2*mm} {(z1-z0)/2*mm}" density="1210" rgba="0.15 0.15 0.15 1" friction="{mu} 0.005 0.0001"/>')
 
 
-def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.0, 1.0, 1.0, 0.8)):
-    """Lower, close, lift, hold, shake, release. Returns metrics.
+def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.0, 1.0, 1.0, 0.8), on_step=None):
+    """Lower, close, lift, hold, shake, release. Returns metrics. on_step(model, data) sees every step (used by the film).
 
     Anti-exploit checks: (1) the fingers may not start inside the object (initial penetration);
     (2) after release the object must fall, otherwise the 'grasp' was a wedge or a sticky contact."""
@@ -169,6 +169,8 @@ def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.
             dd.ctrl[1] = 0.012 * math.sin(2 * math.pi * 2.5 * (t - t_end[3]))
             dd.ctrl[2:] = close_rad
         mujoco.mj_step(m, dd)
+        if on_step:
+            on_step(m, dd)
         step += 1
         for i in range(dd.ncon):
             c = dd.contact[i]

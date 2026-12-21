@@ -15,6 +15,7 @@ import numpy as np
 import trimesh
 
 from .render import to_mesh
+from .cad import BEVEL
 from .sizing import CATALOG
 
 OVERHANG_DEG = 45.0
@@ -122,8 +123,9 @@ def strength_proximal(d):
     z_root = d.L1 - d.T / 2 - d.clearance - 0.5
     M = F * ((d.L1 - z_root) + d.L2) / 1000             # N*m at the root
     cheek = (d.W - d.tongue_w) / 2 - d.clearance
-    I = 2 * cheek * d.T ** 3 / 12 * 1e-12                # m^4, bending about Y
-    sigma = M * (d.T / 2 / 1000) / I / 1e6               # MPa
+    t = d.T - 2 * BEVEL                                  # ignore the chamfered strips (conservative)
+    I = 2 * cheek * t ** 3 / 12 * 1e-12                  # m^4, bending about Y
+    sigma = M * (t / 2 / 1000) / I / 1e6                 # MPa
     return {"tip_force_at_stall_n": round(F, 2), "root_moment_nmm": round(M * 1000, 1),
             "cheek_width_mm": round(cheek, 2), "stress_mpa": round(sigma, 2), "allow_mpa": PLA_ALLOW_MPA,
             "safety_factor": round(PLA_ALLOW_MPA / sigma, 2), "pass": PLA_ALLOW_MPA / sigma >= 2.0,
@@ -147,6 +149,10 @@ def build_pack_checks(d, out, closing_limit_deg, bom_rows, fasteners):
     lo, hi = s["volt_range"]
     res["supply_in_servo_range"] = {"pass": lo <= d.servo_v <= hi and lo <= d.spec["supply_v"] <= hi,
                                     "why": f"supply {d.spec['supply_v']} V, servo rated {lo}-{hi} V"}
+    psu = [r for r in bom_rows if r["item"] == "Power supply"]
+    pv = next((p["v"] for p in CATALOG["power"].values() if psu and p["mpn"] == psu[0]["mpn"] and "v" in p), None)
+    res["supply_matches_design"] = {"pass": len(psu) == 1 and pv is not None and abs(pv - d.servo_v) <= 0.1,
+                                    "why": f"BOM supply {f'{pv:g} V' if pv else 'missing'}, design runs the servos at {d.servo_v:g} V"}
     ctrl = [r for r in bom_rows if r["item"] in ("Controller", "Bus servo driver")]
     want = "Controller" if s["kind"] == "pwm" else "Bus servo driver"
     res["controller_matches_servo"] = {"pass": len(ctrl) == 1 and ctrl[0]["item"] == want,

@@ -75,12 +75,27 @@ def test_hand_ik_roundtrip_and_differential():
     assert bp > ap > bm                                   # abduction: they split
 
 
+def test_supply_matches_design_voltage():
+    from p2h.sizing import pick_supply
+    assert pick_supply(6.0, 1.0)[1]["v"] == 6.0 and pick_supply(5.0, 1.0)[1]["v"] == 5.0
+    assert pick_supply(7.4, 1.0) is None and pick_supply(6.0, 50.0) is None      # never substitute silently
+
+
+def test_shake_repair_shortens_fingers_once():
+    from p2h.agent import repair_rules
+    s, tried = parse_prompt("gripper 100 g up to 60 mm MG90S"), set()
+    _, sp, op = repair_rules("shake", {}, s, {"L1_cur": 45.0, "L2_cur": 34.0}, tried)
+    assert sp == {} and abs(op["L1"] - 39.6) < 1e-9
+    assert repair_rules("shake", {}, s, {"L1_cur": 39.6, "L2_cur": 30.0}, tried) is None
+
+
 @pytest.mark.slow
 def test_gripper_end_to_end(tmp_path):
     from p2h.agent import run
     res = run("a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S", tmp_path)
     assert res and res["status"] == "PASS"
     assert all(v["pass"] for v in res["build_pack"].values())
+    assert all(r["pass_all"] and r["shake_all"] for r in res["suite"])
     assert (tmp_path / "bom.md").exists() and (tmp_path / "firmware" / "gripper_esp32.ino").exists()
 
 
@@ -90,6 +105,7 @@ def test_hand_end_to_end(tmp_path):
     res = run_hand("design an Amazing Hand style robot hand that can pick up a 150 g bottle", tmp_path)
     assert res["interference"] == [] and max(r["err_deg"] for r in res["sim_kinematics"]) < 5
     assert sum(r["held"] for r in res["grasps"]) >= 3
+    assert res["plate_screws"] >= 6 and (tmp_path / "stl" / "chassis_plate.stl").exists()
     assert res["status"] in ("PASS", "NEAR_FEASIBLE") and res["torque_margin"] >= 0.85
 
 

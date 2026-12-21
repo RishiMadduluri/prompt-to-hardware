@@ -174,6 +174,12 @@ def usable_torque(name, volts, derate=0.5):
     return min(stall * derate, rated * KGCM) if rated else stall * derate
 
 
+def pick_supply(volts, amps):
+    """Cheapest catalog supply at the design voltage (+/-0.1 V) that carries `amps`. (key, entry) or None."""
+    ok = [(k, p) for k, p in CATALOG["power"].items() if "v" in p and abs(p["v"] - volts) <= 0.1 and p["a"] >= amps]
+    return min(ok, key=lambda kp: kp[1]["price_usd"]) if ok else None
+
+
 def select_actuator(spec: DesignSpec, tau_req, servos_per_flex=1, derate=0.5, exclude=()):
     names = [spec.actuator_pref] if spec.actuator_pref != "auto" else list(CATALOG["servos"])
     names = [n for n in names if n not in exclude]
@@ -242,6 +248,6 @@ def size_design(spec: DesignSpec, overrides: dict | None = None) -> Design:
     typical = d.n_servos * i_stall * 0.35
     d.power = {"servo_v": v, "stall_current_each_a_est": i_stall, "all_stalled_a": round(peak, 2),
                "typical_grasp_a_est": round(typical, 2),
-               "supply_recommended": "5 V 4 A" if peak <= 4 else f"5-6 V {math.ceil(peak)} A",
+               "supply_recommended": f"{v:g} V {max(2, math.ceil(peak))} A",
                "note": "stall currents are estimates (not on the vendor pages read); measure one servo on a bench supply"}
     return d
