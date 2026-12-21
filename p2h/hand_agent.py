@@ -9,11 +9,9 @@ from __future__ import annotations
 import csv
 import json
 import math
-import os
 import time
 from pathlib import Path
 
-os.environ.setdefault("MUJOCO_GL", "egl")
 import numpy as np
 from build123d import Plane, Pos, mirror, export_step, export_stl, Compound
 

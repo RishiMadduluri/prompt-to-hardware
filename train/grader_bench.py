@@ -12,12 +12,10 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import tempfile
 import time
 from pathlib import Path
 
-os.environ.setdefault("MUJOCO_GL", "egl")
 
 from p2h import agent, checks, outputs, sim
 from p2h.datagen import _skip_physics

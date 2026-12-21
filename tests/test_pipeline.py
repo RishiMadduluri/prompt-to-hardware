@@ -1,11 +1,9 @@
 """Fast checks for each stage (run: pytest -q). The slow end-to-end runs are marked `slow`."""
 import math
-import os
 from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("MUJOCO_GL", "egl")
 
 from p2h.spec import DesignSpec, parse_prompt
 from p2h.sizing import size_design, solve_fourbar, servo_torque, KGCM

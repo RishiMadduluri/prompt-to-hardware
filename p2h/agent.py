@@ -15,7 +15,6 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-os.environ.setdefault("MUJOCO_GL", "egl")
 
 from . import cad, checks, outputs, render, sim
 from .sizing import CATALOG, Design, size_design

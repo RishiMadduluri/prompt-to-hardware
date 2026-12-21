@@ -16,7 +16,7 @@ differential). Owner: Rishi (UCI CS + math). Training plan: TRAINING_PLAN.md.
   fix the design or report the gate failure.
 - Units: CAD in mm, MuJoCo in m, torque in N*m (kg*cm only in the catalog, converted by `KGCM`).
 - Keep the LLM's job typed: it writes `DesignSpec` JSON or a repair patch over `KNOBS`; code does the rest.
-- Sims are MuJoCo. Headless rendering: `MUJOCO_GL=egl`.
+- Sims are MuJoCo. Headless rendering on Linux uses EGL (set in `p2h/__init__.py`); other systems use their default.
 
 ## Layout
 ```
@@ -43,8 +43,8 @@ hpc3/, cloud/      Slurm + Apptainer and Modal scripts
 ## Commands
 ```bash
 pip install build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest
-MUJOCO_GL=egl python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S" --out runs/gripper
-MUJOCO_GL=egl python -c "from pathlib import Path; from p2h.hand_agent import run_hand; run_hand('Amazing Hand style hand, 150 g', Path('runs/hand4'))"
+python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S" --out runs/gripper
+python -c "from pathlib import Path; from p2h.hand_agent import run_hand; run_hand('Amazing Hand style hand, 150 g', Path('runs/hand4'))"
 pytest -q            # fast tests (~10 s)
 pytest -q -m slow    # end-to-end (~3 min)
 python -m p2h.datagen --n 200 --out data/gripper.jsonl          # fast, no physics
@@ -72,6 +72,8 @@ M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
 
 ## Known limits (keep this list honest)
 - At the conservative MG90S torque the gripper holds all test objects but only 1 of 5 survives the shake test.
+- The repair rules can raise the supply to 6 V, but the catalog only has a 5 V supply; no gate compares them yet
+  (at 5 V the MG90S gripper holds 1/5).
 - Servo outline dims, tab positions and horn pocket are estimates (`est_fields`); measure first.
 - Small spheres (about 22 mm) slip out of the two-finger pinch; hand4's thumb is overpowered by
   the three fingers (objects tilt in the hand).

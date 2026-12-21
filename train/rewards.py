@@ -11,12 +11,10 @@ Returned as (level_reached, score in [0, 4], details).
 from __future__ import annotations
 
 import json
-import os
 import tempfile
 from dataclasses import fields
 from pathlib import Path
 
-os.environ.setdefault("MUJOCO_GL", "egl")
 
 from p2h.spec import DesignSpec, parse_prompt
 
