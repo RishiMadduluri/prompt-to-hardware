@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prompt-to-hardware: 3D viewer</title>
+<meta name="description" content="One sentence in, buildable robot hardware out: CAD, physics tests, parts list, wiring and firmware.">
+<style>
+:root{--bg:#111317;--panel:#191c21;--line:#2b3038;--ink:#f4f4f2;--mid:#b3b8c1;--dim:#8d939e;--hot:#ff7a28;--ok:#5cd68c;--bad:#ff6f66;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:0 24px 96px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.02;letter-spacing:-.035em;margin:0 0 22px;font-weight:700;text-wrap:balance}
+h1 span{color:var(--hot)}
+h2{font-size:clamp(27px,3.6vw,40px);line-height:1.14;letter-spacing:-.022em;margin:0 0 14px;font-weight:650;text-wrap:balance}
+p{margin:0 0 16px;color:var(--mid);max-width:66ch}
+a{color:var(--hot);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,video:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{padding:40px 0 6px}
+header p{font-size:20px}
+.by{font-size:15px;color:var(--dim)}
+section{margin-top:104px}
+video{display:block;width:100%;height:auto;border-radius:10px;background:#000}
+#viewer{position:relative;margin-top:26px;background:#191c21;border-radius:10px;overflow:hidden}
+#viewer canvas{display:block;width:100%;height:min(74vh,740px);cursor:grab;touch-action:pan-y;transition:opacity .2s}
+#viewer.short canvas{height:min(46vh,520px)}
+#viewer canvas:active{cursor:grabbing}
+#viewer.busy canvas{opacity:.55}
+#viewer:fullscreen{display:flex;flex-direction:column;border-radius:0}
+#viewer:fullscreen canvas{flex:1;height:auto;min-height:0}
+#viewer:fullscreen .grid{max-height:34vh;overflow:auto}
+#viewer [hidden]{display:none!important}
+#viewer button{font:600 15px var(--sans);color:var(--mid);background:#14171bd9;border:1px solid var(--line);border-radius:7px;padding:9px 15px;cursor:pointer}
+#viewer button:hover{color:var(--ink);border-color:#4a515d}
+#viewer button:focus-visible,#viewer input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#viewer button[aria-pressed=true]{color:#17120e;background:var(--hot);border-color:var(--hot)}
+.tabs{position:absolute;top:16px;left:16px;display:flex;gap:6px;flex-wrap:wrap}
+.tools{position:absolute;top:16px;right:16px;display:flex;gap:6px}
+.tip{position:absolute;pointer-events:none;background:#0d0f12f0;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:14px;color:var(--mid);max-width:230px}
+.tip b{display:block;color:var(--ink);font-size:15px}
+.ctl{display:grid;gap:12px;padding:16px 20px 18px;border-top:1px solid var(--line)}
+.modes,.objs{display:flex;gap:6px;flex-wrap:wrap}
+.row{display:grid;grid-template-columns:auto 1fr 92px;gap:14px;align-items:center}
+.row [data-ui=play]{min-width:76px}
+.row input{width:100%;accent-color:var(--hot);height:24px;grid-column:2}
+.row output{text-align:right;color:var(--ink);font-size:15px;grid-column:3;font-variant-numeric:tabular-nums}
+.ctl p{margin:0;font-size:15px;color:var(--mid);max-width:none;min-height:1.5em}
+.grid{display:grid;grid-template-columns:52px repeat(8,1fr);gap:4px;padding:0 20px 18px;font-size:13px;color:var(--dim);align-items:center;font-variant-numeric:tabular-nums}
+.grid .h{text-align:center}.grid p{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--dim);max-width:none}
+#viewer .grid button{padding:5px 0;font-size:14px;border-radius:5px}
+#viewer .grid .full{color:var(--ok)}#viewer .grid .most{color:#e8c25a}#viewer .grid .some{color:var(--bad)}
+#viewer .grid button[aria-pressed=true]{color:#17120e}
+.steps{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;grid-template-columns:210px 1fr;gap:26px;padding:17px 0;border-bottom:1px solid var(--line);color:var(--mid)}
+.steps b{color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:1.45fr 1fr;gap:40px;align-items:center;margin-top:24px}
+.two>*{min-width:0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:11px 18px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:14px}
+td:not(:first-child){font-family:var(--mono);font-size:15px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.limits{margin:18px 0 0;padding-left:20px;color:var(--mid);max-width:74ch}.limits li{margin-bottom:9px}
+pre{background:var(--panel);border-radius:10px;padding:20px 22px;overflow-x:auto;font:14.5px/1.7 var(--mono);color:var(--ink);margin:20px 0 0}
+footer{margin-top:104px;padding-top:22px;border-top:1px solid var(--line);font-size:15px}
+footer p{color:var(--dim)}
+@media (max-width:760px){header{padding-top:44px}section{margin-top:76px}.two{grid-template-columns:1fr;gap:26px}.steps li{grid-template-columns:1fr;gap:3px}.tools [data-ui=full]{display:none}#viewer canvas{height:min(54vh,460px)}#viewer.short canvas{height:40vh}#viewer button{padding:8px 10px;font-size:13px}.tabs{top:10px;left:10px;gap:4px;flex-wrap:nowrap;white-space:nowrap}.tools{top:54px;right:10px}.ctl{padding:14px 12px}.modes{gap:4px}.row{grid-template-columns:auto 1fr 62px;gap:10px}.grid{grid-template-columns:44px repeat(8,1fr);gap:3px;padding:0 10px 14px}#viewer .grid button{font-size:12px}main{padding:0 16px 64px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Generated parts in 3D</h1>
+<p>These are the CAD parts p2h exported. Drag to turn, click a part to single it out, or run its grasp tests.</p>
+</header>
+<div id="viewer">
+<canvas aria-label="Interactive 3D model of the generated hardware"></canvas>
+<div class="tabs"><button data-tab="gripper">Gripper</button><button data-tab="hand">Four-finger hand</button><button data-tab="grid">64 prompts</button></div>
+<div class="tools"><button data-ui="in" aria-label="Zoom in">+</button><button data-ui="out" aria-label="Zoom out">−</button><button data-ui="full">Full screen</button></div>
+<div class="tip" data-ui="tip" hidden></div>
+<div class="ctl">
+<div class="modes"><button data-mode="look">Look</button><button data-mode="move">Move</button><button data-mode="explode">Pull apart</button><button data-mode="grasp">Grasp test</button></div>
+<div class="row" data-ui="row"><button data-ui="play">Play</button><input data-ui="bar" type="range" min="0" max="1000" value="0" aria-label="Position"><output data-ui="time"></output></div>
+<div class="objs" data-ui="objects" hidden></div>
+<p data-ui="note" aria-live="polite"></p>
+</div>
+<div class="grid" data-ui="grid" hidden></div>
+</div>
+<footer><p>Grasp and hand motion is replayed from the MuJoCo simulator. Results and videos are in the README.</p></footer>
+</main>
+<script src="models.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

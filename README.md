@@ -1,14 +1,22 @@
 # prompt-to-hardware (p2h)
 
-**One sentence in, buildable hardware out.** p2h sizes the motors, synthesizes the linkage, draws the CAD
-(STEP + STL), checks printability, strength and overlaps, tests grasps in MuJoCo, repairs what fails, and
-writes the parts list, wiring, firmware and assembly guide.
+**One sentence in, buildable hardware out.** Describe a gripper or a robot hand, and p2h designs it, tests it in physics, and fixes what fails.
 
-![Film preview: the generated gripper and hand, a repair that stops a dropped object, and physics trials](docs/media/preview.gif)
+![The agent repairs a gripper that drops its object, builds a four-finger hand, and designs grippers for 64 prompts](docs/media/preview.gif)
 
-**[Watch the film](docs/media/p2h_film.mp4)** (about a minute, no sound) or open `docs/index.html` for the project page with a 3D viewer of the parts.
-Grasps and hand motion in the film are replayed from the simulator, and every number is read from the run files.
-**Everything here is simulation: nothing has been printed or built yet.**
+**[Watch the full film](docs/media/p2h_film.mp4)** (62 seconds, no sound)
+
+## Main takeaways
+
+- **One prompt gives a full build pack:** CAD (STEP and STL), parts list with prices, wiring, firmware and an assembly guide.
+- **It finds and fixes its own mistakes.** Its first gripper with enough torque kept only 2 of 5 objects when shaken. After its own repair, all 5 stay put.
+- **It works on prompts it had not seen.** Of 40 new random prompts, 37 pass every design and physics check, and 34 also meet the budget when the prompt gives one.
+- **The checker is hard to fool.** It rejects all 23 deliberately broken designs and accepts all 3 good ones.
+- **Everything here is simulation.** Nothing has been printed or built yet.
+
+## Results
+
+### Two designs from one sentence each
 
 | | Two-finger gripper | Four-finger hand |
 |---|---|---|
@@ -21,7 +29,33 @@ Grasps and hand motion in the film are replayed from the simulator, and every nu
 
 \* Normal, half the time step, and 30% less friction.
 
-**How often does it work?** (`python -m train.prompt_sweep`)
+### It found its own weak grip and fixed it
+
+![Left: the earlier design drops a cylinder when shaken. Right: the repaired design holds it.](docs/media/before_after.gif)
+
+Same 100 g cylinder, same shake, 30% less friction. The first version that passed the torque check (left) drops it.
+The agent shortened the fingers by 12%, which adds grip force at no cost, and the new version (right) holds.
+
+| Design | Torque margin | Survives shaking |
+|---|---|---|
+| First sizing, 5 V | 0.75 (too low) | not run |
+| 6 V supply | 0.89 (too low) | not run |
+| Soft fingertip pads | 1.60 | 2 of 5 |
+| Fingers 12% shorter | 1.82 | 5 of 5 |
+
+### The same pipeline builds a hand
+
+![The generated four-finger hand curling, spreading and closing in simulation](docs/media/hand.gif)
+
+Three fingers and a thumb, eight servos. Each finger hangs on two rods: push both to curl it, push them in opposite directions
+to swing it sideways. The idea comes from Pollen Robotics' AmazingHand. A planner searches for grasps that survive a rougher test and writes them into the firmware.
+
+### 64 prompts, 35 different grippers
+
+![The camera pulls back over 64 generated grippers, each lifting and shaking its own test object](docs/media/field.gif)
+
+Each prompt went through the whole pipeline on its own; similar requests can end in the same design. The first full run passed 54.
+The failures showed what to fix, and now all 64 pass (`python -m train.prompt_sweep`).
 
 | Prompts | Pass every design and physics check | Also meet the budget, if the prompt gives one |
 |---|---|---|
@@ -32,8 +66,19 @@ Of the 6 misses, 3 cost about $75 against a stated $70, and 3 are locked to an M
 The first run of these 40 scored 9 in the last column, because the parser's own $60 default was enforced even when the prompt
 gave no budget. That default now only warns (25 designs go over it), which is a rule change, not a better design: 37 passed the design and physics checks both times.
 
-Read CLAUDE.md before changing anything, docs/TRAINING_PLAN.md for the model-training plan and
-docs/milestones.md for Claude Code prompts.
+### Explore the parts in 3D
+
+GitHub can't run the viewer, so clone the repo and open `docs/viewer.html` in a browser. You can turn each design, pull it apart, click
+a part for its name and weight, replay its grasp tests, and open any of the 64 grippers.
+
+## How it works
+
+1. **Write a typed spec:** payload, object sizes, servo, budget. If you name a servo or a voltage, the agent may not swap it.
+2. **Size and synthesize:** grip force sets the torque, and a grid search picks the four-bar linkage that curls the fingertip.
+3. **Draw the parts** as parametric solids.
+4. **Check them:** printability, wall thickness, strength, overlaps through the whole motion, and whether the parts list matches the design.
+5. **Test in physics:** MuJoCo closes, lifts, holds, shakes and releases each object, then repeats at half the time step and with 30% less friction.
+6. **Repair and repeat:** a failed check triggers the cheapest fix first, then the whole loop runs again.
 
 ## Try it
 
@@ -41,7 +86,7 @@ docs/milestones.md for Claude Code prompts.
 pip install build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest   # + graphviz for the wiring PNG
 python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S, under \$40" --out runs/gripper
 python -c "from pathlib import Path; from p2h.hand_agent import run_hand; run_hand('design an Amazing Hand style robot hand that can pick up a 150 g bottle', Path('runs/hand4'))"
-pytest -q                        # 18 fast tests, ~15 s
+pytest -q                        # 19 fast tests
 pytest -q -m slow                # both end-to-end runs, ~3 min
 python -m p2h.datagen --n 20 --out data/test.jsonl      # synthetic training data (add --physics for MuJoCo)
 python -m train.rewards          # demo of the tiered RL reward on four specs
@@ -63,7 +108,7 @@ firmware/                                            ESP32 sketch + host script 
 ASSEMBLY.md                                          step-by-step build guide with print settings
 ```
 
-## Results from this build
+## Run details
 
 **gripper2** ("two-finger gripper, 100 g, objects to 60 mm, MG90S, under $40"), 39 s, 4 iterations.
 Result: **NEAR-FEASIBLE** (exit code 2), because the budget is a hard requirement and the pack costs $45.12.
@@ -118,3 +163,10 @@ with the base) and a crash in the servo-upgrade repair, both now fixed.
   jlcsearch; no API keys). Prices are from vendor pages read on 2026-12-21.
 - Only two mechanism templates exist; free-form CAD by a model is milestone M5.
 - Nothing is ever ordered. Lookups only.
+
+## More
+
+Read CLAUDE.md before changing anything, docs/TRAINING_PLAN.md for the model-training plan and docs/milestones.md for Claude Code prompts.
+Grasps and hand motion in the film are replayed from the simulator, and every number in it is read from the run files.
+
+All visuals and parts of the code were made with the help of Claude.

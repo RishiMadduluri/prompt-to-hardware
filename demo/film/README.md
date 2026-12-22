@@ -11,7 +11,7 @@ python -m train.prompt_sweep --out runs/sweep2    # 64 designs for the wide shot
 python demo/film/scenes.py --field runs/sweep2
 blender -b -P demo/film/shots.py -- --shot hero,assembly,linkage,before_after,suite,printbed,hand_hero,hand_suite,field \
     --scenes runs/film/scenes --out runs/film/frames --samples 40
-python demo/film/edit.py --out docs/media/p2h_film.mp4
+python demo/film/edit.py --crf 23 --out docs/media/p2h_film.mp4   # under 10 MB
 python demo/film/web.py                          # data for the 3D viewer
 ```
 

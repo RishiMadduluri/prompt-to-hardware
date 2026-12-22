@@ -38,7 +38,7 @@ train/soft_reward.py uncertainty-aware soft rewards
 train/prompt_sweep.py  64-prompt grid and 40 held-out prompts through the full pipeline
 train/bench_verifier.py mesh vs B-rep interference benchmark (64x, same answers)
 demo/film/         film: scenes.py (replays graded trials) -> shots.py (Blender) -> edit.py; web.py packs docs/ viewer data
-docs/              project page + 3D viewer (open docs/index.html)
+docs/              3D viewer (open docs/viewer.html), README media, plans; results live in README.md
 tests/             pytest (fast by default; `-m slow` for end-to-end)
 hpc3/, cloud/      Slurm + Apptainer and Modal scripts
 ```
