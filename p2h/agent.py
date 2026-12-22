@@ -115,7 +115,7 @@ def repair_rules(stage, report, spec: DesignSpec, over: dict, tried: set):
 
 
 def requirement_gate(spec, b, near_tol=0.15):
-    """Budget and mass are hard requirements, not notes. A miss within near_tol is NEAR_FEASIBLE
+    """Budget and mass are hard requirements, not notes (a budget the prompt never gave is only a warning). A miss within near_tol is NEAR_FEASIBLE
     (reported with the cost drivers so a person can decide), a bigger miss is FAIL."""
     lines, worst = [], 0.0
     hard = set(spec.hard)
@@ -129,7 +129,7 @@ def requirement_gate(spec, b, near_tol=0.15):
             continue
         if key in hard:
             worst = max(worst, over)
-        lines.append(f"GATE {key} FAILED ({have} vs {lim} {unit}, {over*100:.1f}% over, {tag})")
+        lines.append(f"{'GATE ' + key + ' FAILED' if key in hard else 'WARNING: ' + key + ' over the default, which the prompt did not ask for'} ({have} vs {lim} {unit}, {over*100:.1f}% over, {tag})")
         if key == "budget_usd":
             top = sorted((r for r in b["rows"] if r["ext_usd"]), key=lambda r: -r["ext_usd"])[:4]
             lines.append("  cost drivers: " + ", ".join(f"{r['item']} ${r['ext_usd']}" for r in top))

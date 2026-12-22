@@ -168,6 +168,16 @@ def test_tip_tracking_picks_up_a_small_ball(tmp_path):
     assert sim.run_grasp(xml, math.radians(lim), track=sim.tip_track(d, ball, 0.35))["held"]
 
 
+def test_default_budget_only_warns():
+    from p2h.agent import requirement_gate
+    b = {"total_usd": 75.0, "mass_g": 100.0, "rows": []}
+    free, asked = parse_prompt("gripper for 300 g parts, max 60 mm"), parse_prompt("gripper for 300 g parts, max 60 mm, under $60")
+    r = requirement_gate(free, b)
+    assert r["status"] == "PASS" and any("WARNING: budget_usd" in x for x in r["lines"])
+    assert requirement_gate(asked, b)["status"] == "FAIL"                       # a stated budget still decides
+    assert requirement_gate(free, b | {"mass_g": 400.0})["status"] == "FAIL"    # and mass always does
+
+
 def test_budget_is_hard():
     from p2h.agent import requirement_gate
     from p2h.spec import parse_prompt

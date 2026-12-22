@@ -81,6 +81,9 @@ def parse_prompt(prompt: str) -> DesignSpec:
     m = re.search(r"\$\s*" + _NUM, p) or re.search(_NUM + r"\s*(?:usd|dollars)", p)
     if m:
         s.budget_usd = float(m.group(1))
+    else:   # nobody asked for this limit: warn about it, don't fail the design on it
+        s.hard = [k for k in s.hard if k != "budget_usd"]
+        s.notes.append(f"no budget given: ${s.budget_usd:.0f} is a guide, not a limit")
     m = re.search(r"(\d)\s*fingers?", p)
     if m and s.template == "hand4":
         s.n_fingers = int(m.group(1))
