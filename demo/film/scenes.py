@@ -167,7 +167,7 @@ def field(sweep, out):
     out.mkdir(parents=True, exist_ok=True)
     pick = (2, 3, 1, 4)     # largest cylinder, sphere, middle cylinder, box
     jobs = [(k, sweep / k, out, pick[(i + i // 8) % 4]) for i, k in enumerate(prompts()) if (sweep / k / "design.json").exists()]
-    with ProcessPoolExecutor(8) as pool:
+    with ProcessPoolExecutor(4) as pool:
         res = list(pool.map(field_job, jobs))
     (out / "field.json").write_text(json.dumps([k for k, *_ in res]))
     print("field", len(res), "designs; held", sum(h for _, h, _ in res), "survived shake", sum(s for *_, s in res))

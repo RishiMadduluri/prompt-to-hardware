@@ -259,14 +259,22 @@ class Film:
     def field(self):
         """Every design of the prompt grid; the counts come from the sweep's own records."""
         self.mark("field")
-        n = len(self._files("field")) or 168
+        n = len(self._files("field")) or 149
         rs = [json.loads(p.read_text()) for p in sorted((self.sweep / "results").glob("*.json"))]
         ok = sum(r["status"] == "PASS" for r in rs)
+        kinds = set()
+        for f in (self.sweep / "results").glob("*.json"):
+            d, s = (json.loads((self.sweep / f.stem / x).read_text()) for x in ("design.json", "spec.json"))
+            kinds.add((*(round(d[q], 2) for q in ("L1", "L2", "S", "W", "T")), d["servo"], s["supply_v"], s["tpu_pads"]))
+        new = [json.loads(p.read_text()) for p in (self.sweep.parent / "heldout2" / "results").glob("*.json")]
+        sound = sum(r["status"] == "PASS" or "requirements" in (r.get("why") or r["status"]) for r in new)
+        both = sum(r["status"] == "PASS" for r in new)
         for k in range(n + 40):
             im = self.shot("field", min(k, n - 1)); shade(im)
-            caption(im, k, n + 40, f"{len(rs)} prompts. {len(rs)} different grippers.", "25 to 500 g, 25 to 100 mm. Each one was sized, drawn, checked and simulated on its own.")
+            caption(im, k, n + 40, f"{len(rs)} prompts, {len(kinds)} different grippers", "25 to 500 g, 25 to 100 mm. Every prompt runs the whole pipeline.")
             text(im, (W - 96, 948), f"{ok}/{len(rs)}", font(72, "Semibold"), GREEN, ease((k - n * 0.72) / 14), anchor="rs")
-            text(im, (W - 96, 1004), "pass every gate", font(31, "Medium"), GREEN, ease((k - n * 0.72) / 14), anchor="rs")
+            text(im, (W - 96, 1004), "pass every check", font(31, "Medium"), GREEN, ease((k - n * 0.72) / 14), anchor="rs")
+            text(im, (W - 96, 1046), f"{len(new)} new prompts: {sound} pass design and physics, {both} also meet the budget", font(24), GREY, ease((k - n * 0.8) / 14), anchor="rs")
             self.put(self._black(im, fade(k, n + 40, 5, 8)))
 
     def end(self):

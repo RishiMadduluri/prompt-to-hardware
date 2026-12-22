@@ -4,9 +4,9 @@
 (STEP + STL), checks printability, strength and overlaps, tests grasps in MuJoCo, repairs what fails, and
 writes the parts list, wiring, firmware and assembly guide.
 
-![Film preview: the generated gripper and hand, a repair that stops a dropped object, and 15 physics trials](docs/media/preview.gif)
+![Film preview: the generated gripper and hand, a repair that stops a dropped object, and physics trials](docs/media/preview.gif)
 
-**[Watch the film](docs/media/p2h_film.mp4)** (about 50 s, no sound) or open `docs/index.html` for the project page with a 3D viewer of the parts.
+**[Watch the film](docs/media/p2h_film.mp4)** (about a minute, no sound) or open `docs/index.html` for the project page with a 3D viewer of the parts.
 Grasps and hand motion in the film are replayed from the simulator, and every number is read from the run files.
 **Everything here is simulation: nothing has been printed or built yet.**
 
@@ -14,10 +14,22 @@ Grasps and hand motion in the film are replayed from the simulator, and every nu
 |---|---|---|
 | Prompt | 100 g, up to 60 mm, MG90S, under $50 | "Amazing Hand style", 150 g bottle |
 | Verdict | PASS | PASS |
-| Objects held | 5/5, also at -30% friction | 4/4, 3/4 at -30% friction |
-| Survives shaking | 5/5 | not tested |
+| Objects held in every test* | 5/5 | 4/4 |
+| Survives shaking in every test* | 5/5 | 3/4 |
 | Parts cost | $45.12 | $176.32 |
 | Estimated mass | 76 g | 238 g |
+
+\* Normal, half the time step, and 30% less friction.
+
+**How often does it work?** (`python -m train.prompt_sweep`)
+
+| Prompts | Pass every design and physics check | Also meet the budget |
+|---|---|---|
+| 64 on a grid: 25-500 g, 25-100 mm, under $80 (used to develop the repairs) | 64 | 64 |
+| 40 random ones, new wording, servos and budgets (`--heldout`, not used for development) | 37 | 9 |
+
+On the 40 new prompts, 28 designs go over budget. In 25 of those the prompt gave no budget, so the parser's $60 default
+was enforced; a gripper that needs the STS3215 servo costs about $75. The 3 physics failures are locked to an MG90S that is too weak for the job.
 
 Read CLAUDE.md before changing anything, TRAINING_PLAN.md for the model-training plan and
 prompts/milestones.md for Claude Code prompts.
@@ -28,7 +40,7 @@ prompts/milestones.md for Claude Code prompts.
 pip install build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest   # + graphviz for the wiring PNG
 python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S, under \$40" --out runs/gripper
 python -c "from pathlib import Path; from p2h.hand_agent import run_hand; run_hand('design an Amazing Hand style robot hand that can pick up a 150 g bottle', Path('runs/hand4'))"
-pytest -q                        # 14 fast tests, ~10 s
+pytest -q                        # 18 fast tests, ~15 s
 pytest -q -m slow                # both end-to-end runs, ~3 min
 python -m p2h.datagen --n 20 --out data/test.jsonl      # synthetic training data (add --physics for MuJoCo)
 python -m train.rewards          # demo of the tiered RL reward on four specs
@@ -73,15 +85,16 @@ finger (both push = flex, opposite = abduct). Result: **PASS**.
   (32 + 25 mm, margin 1.16, 0 overlaps).
 - Workspace: flexion 0-90 deg, abduction +/-20 deg; neighbours stay clear at +/-20 deg.
 - Closed-loop MuJoCo with real rods, ball joints and connect constraints validates the firmware IK.
-- Grasps (150 g): cylinders 30, 50 and 70 mm and a 50 mm sphere all held; 3 of 4 also at -30% friction.
+- Grasps (150 g): cylinders 30, 50 and 70 mm and a 50 mm sphere, all held at nominal, half time step and -30% friction. A planner tries up to six
+  presets (palm height, outer fingers swung inward) and writes the ones that worked into the firmware. The 30 mm cylinder slips when shaken at -30% friction.
 - A chassis plate joins the two palm blocks: 8 screws, each placed only where the palm is solid, and checked against every rod, horn and servo.
 - BOM $176.32 (SCS0009 sold out / pre-order on the page read), 238 g.
 
-**Grader test bench** (`python -m train.grader_bench`, ~2 min): 21 deliberately broken designs and 3
+**Grader test bench** (`python -m train.grader_bench`, ~1 min): 23 deliberately broken designs and 3
 known-good controls. The first run had 20 and caught 16; the 4 misses were specs that quietly loosened the brief
 (narrower object range, higher mass limit, bigger printer bed, budget made soft) and they scored a full
-pass. With no-loosening checks in `train/rewards.py`: all caught. A later case, a 5 V supply
-in the parts list of a 6 V design, exposed a missing check and is now caught too: 21/21, 3/3 controls pass.
+pass. With no-loosening checks in `train/rewards.py`: all caught. Later cases exposed three missing checks: a 5 V supply
+in the parts list of a 6 V design, a finger too weak for its servo, and an overlap calculation that crashed. All are now caught: 23/23, 3/3 controls pass.
 
 **Data engine**: 16 random gripper briefs in fast mode (no physics) all passed the CAD gates after
 repairs, 8-15 s each; 6 more with physics all passed, holding 30/30 test objects (25-60 s each).
@@ -89,11 +102,13 @@ The first batch had passed only 3 of 12: it exposed a real template bug (big STS
 with the base) and a crash in the servo-upgrade repair, both now fixed.
 
 ## Honest limits
+- With no budget in the prompt, the parser assumes $60 and enforces it, which fails most designs that need the bigger servo.
 - If you lock the gripper to a 5 V supply it still holds 5/5 objects, but 0/5 survive shaking. That is reported in the log, not gated.
 - The hand's 4 A supply covers a typical grasp (2.0 A estimated), not all eight servos stalled at once (5.6 A estimated).
 - Servo outlines, tab positions and the horn pocket are estimates until measured (`est_fields`).
 - Sim is rigid-body MuJoCo; TPU friction 0.9 is assumed. Penetration > 1.5 mm counts as a failure.
-- Small spheres (~22 mm) slip out of the gripper's pinch; in hand4 the three fingers overpower the thumb, so objects tilt.
+- Wide, heavy grips are the weak spot: at 500 g and 100 mm the gripper holds all 5 objects but only 1 survives shaking. The 6 V supply that fixes most of it breaks the $80 budget.
+- In hand4 the 70 mm cylinder tilts about 5 degrees in the grasp, 14 at -30% friction.
 - hand4 v1 fingers are rigid curved pieces (no distal joint); its palm cover plate is not generated yet.
 - A servo or voltage named in the brief is locked; if it can't carry the load the run fails or reports near-feasible instead of swapping it.
 - Run status: PASS (exit 0), NEAR_FEASIBLE (exit 2, engineering gates pass but budget or mass is over by at most 15%), FAIL (exit 1).

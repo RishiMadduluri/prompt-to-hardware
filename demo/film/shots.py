@@ -172,7 +172,7 @@ def field(sd):
     PAYLOADS, SIZES = (sorted({int(k[a:b]) for k in json.loads((sd / "field/field.json").read_text())}) for a, b in ((1, 4), (6, 9)))
     keys = json.loads((sd / "field/field.json").read_text())
     rows = {k: json.loads((sd / f"field/{k}.json").read_text()) for k in keys}
-    n = 168
+    n = 149                                  # up to the end of the shake, before the objects are released
     c = Vector((0, 6.0, 0.6))
     L.studio(c, 9.0, key=0.9)
     for j, p in enumerate(PAYLOADS):
@@ -184,7 +184,7 @@ def field(sd):
             root.location = ((i - 3.5) * 2.45, j * 2.5 - 1.0, 0)
             play(D, B, rows[k]["frames"][:n])
             add_object(rows[k]["object"], rows[k]["obj_frames"][:n], root, k + "/obj")
-    cam_path(n, lambda u: (Vector((mix(1.2, 0.0, ease(u)), mix(-1.0, 6.6, ease(u)), mix(0.8, 0.3, ease(u)))), mix(9.0, 45.0, ease(u)), mix(-24, 14, ease(u)), mix(12, 31, ease(u))), 70)
+    cam_path(n, lambda u: (Vector((mix(1.2, 0.0, ease(u)), mix(-1.0, 6.0, ease(u)), mix(0.8, 0.0, ease(u)))), mix(9.0, 52.0, ease(u)), mix(-24, 6, ease(u)), mix(12, 30, ease(u))), 70)
     return n
 
 

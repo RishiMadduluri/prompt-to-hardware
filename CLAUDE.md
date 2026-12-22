@@ -35,6 +35,7 @@ train/rewards.py   tiered reward for a spec-writing policy (tested)
 train/gate_data.py gate outcomes + per-gate cost on policy-like specs
 train/surrogate.py cascade cost model + learned physics stand-in (tested on 130 samples)
 train/soft_reward.py uncertainty-aware soft rewards
+train/prompt_sweep.py  64-prompt grid and 40 held-out prompts through the full pipeline
 train/bench_verifier.py mesh vs B-rep interference benchmark (64x, same answers)
 demo/film/         film: scenes.py (replays graded trials) -> shots.py (Blender) -> edit.py; web.py packs docs/ viewer data
 docs/              project page + 3D viewer (open docs/index.html)
@@ -69,7 +70,7 @@ M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
 - Status is PASS / NEAR_FEASIBLE / FAIL (exit 0 / 2 / 1). Budget and mass are hard requirements.
 - Servo torque everywhere = min(50% of stall, rated torque) via `sizing.usable_torque`.
 - A servo or voltage named in the brief is locked (`spec.actuator_locked`, `spec.supply_locked`).
-- Before using the verifier as a reward, run `python -m train.grader_bench`; it must catch 21/21.
+- Before using the verifier as a reward, run `python -m train.grader_bench`; it must catch 23/23.
   Add a bench case for every new loophole you find.
 
 ## Known limits (keep this list honest)
@@ -77,8 +78,9 @@ M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
   shake survival triggers a repair but is reported, not gated.
 - The hand's 5 V 4 A supply does not cover all eight servos stalled at once (5.6 A est.).
 - Servo outline dims, tab positions and horn pocket are estimates (`est_fields`); measure first.
-- Small spheres (about 22 mm) slip out of the two-finger pinch; hand4's thumb is overpowered by
-  the three fingers (objects tilt in the hand).
+- Held-out prompts (`train.prompt_sweep --heldout`, 40): 37 pass every design and physics gate, only 9 also meet the budget.
+  25 of the 28 budget misses are the parser's $60 default, which the prompt never stated.
+- At 500 g / 100 mm the gripper holds 5/5 but survives shaking 1/5. hand4: the 30 mm cylinder slips when shaken at -30% friction.
 - hand4 v1 fingers are one rigid curved piece; no distal joint; the palm cover plate is not generated yet.
 - MuJoCo contacts are rigid-body approximations of TPU pads; sim friction 0.9 is assumed, not measured.
 - Live sourcing adapters were not reachable from the build sandbox; prices come from pages read on 2026-12-21.

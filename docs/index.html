@@ -107,9 +107,21 @@ footer p{color:var(--dim)}
 <video muted playsinline autoplay loop preload="metadata" src="media/hand.mp4" aria-label="The generated four-finger hand curling, spreading and closing in simulation."></video>
 <div>
 <p>Three fingers and a thumb, eight servos. Each finger hangs on two rods: push both to curl it, push them in opposite directions to swing it sideways. The idea comes from Pollen Robotics' AmazingHand.</p>
-<p>It holds all four 150 g test objects in simulation, and three of four with 30% less friction.</p>
+<p>A planner searches for a grasp that survives a rougher test and writes it into the firmware. All four 150 g objects stay held at normal friction, at half the time step and with 30% less friction. Three of four also survive the shake every time.</p>
 </div>
 </div>
+</section>
+
+<section>
+<h2>64 prompts, 35 different grippers</h2>
+<video muted playsinline autoplay loop preload="metadata" src="media/field.mp4" aria-label="The camera pulls back over a grid of 64 generated grippers, each lifting and shaking its own test object."></video>
+<p style="margin-top:20px">Loads from 25 to 500 g, objects from 25 to 100 mm wide. Each prompt went through the whole pipeline on its own; similar requests can end in the same design. The first full run passed 54; the failures showed what to fix, and now all 64 pass.</p>
+<div class="wrap"><table>
+<tr><th>Prompts</th><th>Pass design and physics checks</th><th>Also meet the budget</th></tr>
+<tr><td>The 64 above, used to develop the repairs</td><td class="ok">64 of 64</td><td class="ok">64 of 64</td></tr>
+<tr><td>40 new random ones, never used for development</td><td class="ok">37 of 40</td><td class="bad">9 of 40</td></tr>
+</table></div>
+<p style="margin-top:20px">Cost is the honest weak spot. Of the 28 new designs over budget, 25 came from prompts that gave no budget, where the agent assumes $60 and holds itself to it. A gripper with the stronger servo costs about $75.</p>
 </section>
 
 <section>
@@ -118,12 +130,12 @@ footer p{color:var(--dim)}
 <tr><th></th><th>Two-finger gripper</th><th>Four-finger hand</th></tr>
 <tr><td>Prompt asks for</td><td>100 g, up to 60 mm, under $50</td><td>150 g bottle</td></tr>
 <tr><td>Verdict</td><td class="ok">all checks pass</td><td class="ok">all checks pass</td></tr>
-<tr><td>Objects held</td><td>5 of 5</td><td>4 of 4</td></tr>
-<tr><td>Held with 30% less friction</td><td>5 of 5</td><td>3 of 4</td></tr>
+<tr><td>Objects held in every test</td><td>5 of 5</td><td>4 of 4</td></tr>
+<tr><td>Also survive shaking in every test</td><td>5 of 5</td><td>3 of 4</td></tr>
 <tr><td>Parts cost</td><td>$45.12</td><td>$176.32</td></tr>
 <tr><td>Estimated mass</td><td>76 g</td><td>238 g</td></tr>
 </table></div>
-<p style="margin-top:20px">Ask for the same gripper under $40 and the run does not pretend: it reports a near miss at $45.12 and lists what drives the cost. A separate bench feeds the checker 21 deliberately broken designs. It rejects all 21 and accepts all three good ones.</p>
+<p style="margin-top:20px">Ask for the same gripper under $40 and the run does not pretend: it reports a near miss at $45.12 and lists what drives the cost. A separate bench feeds the checker 23 deliberately broken designs. It rejects all 23 and accepts all three good ones.</p>
 </section>
 
 <section>
@@ -132,7 +144,8 @@ footer p{color:var(--dim)}
 <li>No part has been printed. Fits, friction and strength still need a real build.</li>
 <li>Some servo dimensions and prices are estimates, and are marked that way in the parts list.</li>
 <li>Pad friction (0.9) is assumed, not measured.</li>
-<li>The hand's fingers are single rigid pieces, and its three fingers overpower the thumb, so objects tilt.</li>
+<li>The hand's fingers are single rigid pieces, and a wide object can tilt in its grasp.</li>
+<li>Wide, heavy grips are the weakest: at 500 g and 100 mm all five objects are held, but only one survives shaking.</li>
 <li>It knows two kinds of mechanism. It cannot invent a new one yet.</li>
 </ul>
 </section>
