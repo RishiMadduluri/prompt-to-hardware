@@ -74,7 +74,7 @@ def caption(img, k, n, title, sub=None, x=96, start=6, y=948):
 
 class Film:
     def __init__(self, a):
-        self.fr, self.n_out = a.frames, 0
+        self.fr, self.n_out, self.sweep = a.frames, 0, a.sweep
         g, h = a.gripper, a.hand
         self.g = {k: json.loads((g / f"{k}.json").read_text()) for k in ("checks", "design", "spec")}
         self.h = {k: json.loads((h / f"{k}.json").read_text()) for k in ("checks", "design", "spec")}
@@ -256,6 +256,19 @@ class Film:
                 text(im, (x, 464 + 108 * i), s, font(27), (190, 195, 204), a, rise=16)
             self.put(self._black(im, fade(k, n, 5, 8)))
 
+    def field(self):
+        """Every design of the prompt grid; the counts come from the sweep's own records."""
+        self.mark("field")
+        n = len(self._files("field")) or 168
+        rs = [json.loads(p.read_text()) for p in sorted((self.sweep / "results").glob("*.json"))]
+        ok = sum(r["status"] == "PASS" for r in rs)
+        for k in range(n + 40):
+            im = self.shot("field", min(k, n - 1)); shade(im)
+            caption(im, k, n + 40, f"{len(rs)} prompts. {len(rs)} different grippers.", "25 to 500 g, 25 to 100 mm. Each one was sized, drawn, checked and simulated on its own.")
+            text(im, (W - 96, 948), f"{ok}/{len(rs)}", font(72, "Semibold"), GREEN, ease((k - n * 0.72) / 14), anchor="rs")
+            text(im, (W - 96, 1004), "pass every gate", font(31, "Medium"), GREEN, ease((k - n * 0.72) / 14), anchor="rs")
+            self.put(self._black(im, fade(k, n + 40, 5, 8)))
+
     def end(self):
         self.mark("end")
         n = 118
@@ -282,7 +295,8 @@ class Film:
         self.simple("hand_hero", "Same pipeline, a four-finger hand.", "8 servos. Two rods per finger: push together to curl, opposite ways to spread.", y=130)
         g = hc["grasps"]
         self.simple("hand_suite", f"Holds {sum(r['held'] for r in g)} of {len(g)} test objects at {self.h['spec']['payload_g']:.0f} g.",
-                    f"{sum(r['held_low_friction'] for r in g)} of {len(g)} with 30% less friction. The three fingers overpower the thumb, so objects tilt.", hold=34, fo=8)
+                    f"In every test: normal, half the time step, 30% less friction. {sum(r['survived_shake'] for r in g)} of {len(g)} also survive the shake in all three.", hold=34, fo=8)
+        self.field()
         self.end()
         self.ff.stdin.close(); self.ff.wait()
         print("frames", self.n_out, "seconds", round(self.n_out / FPS, 1), self.marks)
@@ -292,6 +306,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--gripper", type=Path, default=ROOT / "runs/film/gripper")
     ap.add_argument("--hand", type=Path, default=ROOT / "runs/film/hand4")
+    ap.add_argument("--sweep", type=Path, default=ROOT / "runs/sweep2")
     ap.add_argument("--frames", type=Path, default=ROOT / "runs/film/frames")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/media/p2h_film.mp4")
     ap.add_argument("--crf", type=int, default=19)

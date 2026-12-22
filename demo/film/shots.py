@@ -167,6 +167,27 @@ def suite(sd):
     return n
 
 
+def field(sd):
+    """Every design of the 8 x 8 prompt grid at once, each replaying its own trial."""
+    PAYLOADS, SIZES = (sorted({int(k[a:b]) for k in json.loads((sd / "field/field.json").read_text())}) for a, b in ((1, 4), (6, 9)))
+    keys = json.loads((sd / "field/field.json").read_text())
+    rows = {k: json.loads((sd / f"field/{k}.json").read_text()) for k in keys}
+    n = 168
+    c = Vector((0, 6.0, 0.6))
+    L.studio(c, 9.0, key=0.9)
+    for j, p in enumerate(PAYLOADS):
+        for i, d in enumerate(SIZES):
+            k = f"g{p:03d}_d{d:03d}"
+            if k not in rows:
+                continue
+            D, B, I, root = L.load(sd / "field" / k, prefix=k + "/")
+            root.location = ((i - 3.5) * 2.45, j * 2.5 - 1.0, 0)
+            play(D, B, rows[k]["frames"][:n])
+            add_object(rows[k]["object"], rows[k]["obj_frames"][:n], root, k + "/obj")
+    cam_path(n, lambda u: (Vector((mix(1.2, 0.0, ease(u)), mix(-1.0, 6.6, ease(u)), mix(0.8, 0.3, ease(u)))), mix(9.0, 45.0, ease(u)), mix(-24, 14, ease(u)), mix(12, 31, ease(u))), 70)
+    return n
+
+
 def printbed(sd):
     n = 90
     D = json.loads((sd / "grip/scene.json").read_text())
@@ -262,7 +283,7 @@ def hero(sd):
     return n
 
 
-SHOTS = {f.__name__: f for f in (assembly, linkage, before_after, suite, printbed, hand_hero, hand_suite, hero)}
+SHOTS = {f.__name__: f for f in (field, assembly, linkage, before_after, suite, printbed, hand_hero, hand_suite, hero)}
 
 
 def main():

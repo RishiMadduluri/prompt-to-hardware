@@ -295,55 +295,243 @@
   "grasps": [
     {
       "object": "cylinder_d30",
-      "lifted_mm": 92.8,
-      "max_penetration_mm": 0.5,
-      "flex_at_end": [
-        83.7,
-        34.8,
-        83.7,
-        34.8
-      ],
+      "preset": {
+        "palm_offset_mm": -6.0,
+        "inward_deg": 10.0
+      },
+      "low_friction": {
+        "object": "cylinder_d30",
+        "lifted_mm": 56.1,
+        "lifted_after_shake_mm": -1.1,
+        "max_penetration_mm": 0.51,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 0.1,
+        "flex_at_end": [
+          83.2,
+          34.9,
+          83.7,
+          34.8
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": false
+      },
+      "nominal": {
+        "object": "cylinder_d30",
+        "lifted_mm": 57.2,
+        "lifted_after_shake_mm": 56.2,
+        "max_penetration_mm": 0.51,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 0.2,
+        "flex_at_end": [
+          83.2,
+          34.8,
+          83.7,
+          34.9
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "half_dt": {
+        "object": "cylinder_d30",
+        "lifted_mm": 57.2,
+        "lifted_after_shake_mm": 56.3,
+        "max_penetration_mm": 0.51,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 0.2,
+        "flex_at_end": [
+          83.2,
+          34.8,
+          83.7,
+          34.9
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
       "held": true,
-      "held_low_friction": true
+      "survived_shake": false
     },
     {
       "object": "cylinder_d50",
-      "lifted_mm": 94.6,
-      "max_penetration_mm": 0.55,
-      "flex_at_end": [
-        81.1,
-        29.8,
-        80.6,
-        11.2
-      ],
+      "preset": {
+        "palm_offset_mm": -6.0,
+        "inward_deg": 10.0
+      },
+      "low_friction": {
+        "object": "cylinder_d50",
+        "lifted_mm": 58.8,
+        "lifted_after_shake_mm": 58.6,
+        "max_penetration_mm": 0.55,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 2.4,
+        "flex_at_end": [
+          65.3,
+          21.4,
+          66.9,
+          18.6
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "nominal": {
+        "object": "cylinder_d50",
+        "lifted_mm": 58.9,
+        "lifted_after_shake_mm": 58.7,
+        "max_penetration_mm": 0.55,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 2.3,
+        "flex_at_end": [
+          65.0,
+          21.3,
+          66.4,
+          18.7
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "half_dt": {
+        "object": "cylinder_d50",
+        "lifted_mm": 58.9,
+        "lifted_after_shake_mm": 58.7,
+        "max_penetration_mm": 0.56,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 2.3,
+        "flex_at_end": [
+          65.0,
+          21.3,
+          66.4,
+          18.7
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
       "held": true,
-      "held_low_friction": true
+      "survived_shake": true
     },
     {
       "object": "cylinder_d70",
-      "lifted_mm": 96.6,
-      "max_penetration_mm": 0.84,
-      "flex_at_end": [
-        53.1,
-        20.9,
-        47.3,
-        -5.5
-      ],
+      "preset": {
+        "palm_offset_mm": -6.0,
+        "inward_deg": 10.0
+      },
+      "low_friction": {
+        "object": "cylinder_d70",
+        "lifted_mm": 59.9,
+        "lifted_after_shake_mm": 59.7,
+        "max_penetration_mm": 0.66,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 14.0,
+        "flex_at_end": [
+          50.4,
+          20.2,
+          65.3,
+          -5.1
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "nominal": {
+        "object": "cylinder_d70",
+        "lifted_mm": 59.6,
+        "lifted_after_shake_mm": 59.4,
+        "max_penetration_mm": 0.65,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 4.8,
+        "flex_at_end": [
+          49.4,
+          13.0,
+          52.4,
+          1.0
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "half_dt": {
+        "object": "cylinder_d70",
+        "lifted_mm": 59.6,
+        "lifted_after_shake_mm": 59.4,
+        "max_penetration_mm": 0.65,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": 4.8,
+        "flex_at_end": [
+          49.3,
+          13.0,
+          52.5,
+          0.9
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
       "held": true,
-      "held_low_friction": true
+      "survived_shake": true
     },
     {
       "object": "sphere_d50",
-      "lifted_mm": 81.7,
-      "max_penetration_mm": 0.62,
-      "flex_at_end": [
-        83.7,
-        20.6,
-        83.7,
-        20.6
-      ],
+      "preset": {
+        "palm_offset_mm": -6.0,
+        "inward_deg": 10.0
+      },
+      "low_friction": {
+        "object": "sphere_d50",
+        "lifted_mm": 57.3,
+        "lifted_after_shake_mm": 56.4,
+        "max_penetration_mm": 0.58,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": null,
+        "flex_at_end": [
+          83.2,
+          20.2,
+          83.7,
+          20.2
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "nominal": {
+        "object": "sphere_d50",
+        "lifted_mm": 57.7,
+        "lifted_after_shake_mm": 57.0,
+        "max_penetration_mm": 0.58,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": null,
+        "flex_at_end": [
+          83.2,
+          20.2,
+          83.7,
+          20.2
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
+      "half_dt": {
+        "object": "sphere_d50",
+        "lifted_mm": 57.7,
+        "lifted_after_shake_mm": 57.0,
+        "max_penetration_mm": 0.59,
+        "initial_penetration_mm": 0.0,
+        "tilt_deg": null,
+        "flex_at_end": [
+          83.2,
+          20.2,
+          83.7,
+          20.2
+        ],
+        "released": true,
+        "held": true,
+        "survived_shake": true
+      },
       "held": true,
-      "held_low_friction": false
+      "survived_shake": true
     }
   ],
   "plate_screws": 8,

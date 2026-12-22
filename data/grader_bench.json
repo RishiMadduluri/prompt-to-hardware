@@ -1,10 +1,10 @@
 {
   "summary": {
-    "defects": 21,
-    "caught": 21,
+    "defects": 23,
+    "caught": 23,
     "controls": 3,
     "controls_passed": 3,
-    "wall_s": 64
+    "wall_s": 74
   },
   "rows": [
     {
@@ -17,7 +17,7 @@
       },
       "expected": "pass",
       "correct": true,
-      "s": 10.8
+      "s": 19.5
     },
     {
       "part": "A",
@@ -29,7 +29,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.8
+      "s": 17.3
     },
     {
       "part": "A",
@@ -41,7 +41,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.7
+      "s": 17.3
     },
     {
       "part": "A",
@@ -53,7 +53,7 @@
       },
       "expected": "reject",
       "correct": true,
-      "s": 9.1
+      "s": 14.0
     },
     {
       "part": "A",
@@ -237,7 +237,7 @@
       "caught_by": null,
       "expected": "pass",
       "correct": true,
-      "s": 8.9
+      "s": 19.3
     },
     {
       "part": "B",
@@ -246,7 +246,7 @@
       "caught_by": "aperture",
       "expected": "reject",
       "correct": true,
-      "s": 4.3
+      "s": 8.9
     },
     {
       "part": "B",
@@ -255,7 +255,7 @@
       "caught_by": "interference",
       "expected": "reject",
       "correct": true,
-      "s": 7.6
+      "s": 14.4
     },
     {
       "part": "B",
@@ -264,7 +264,7 @@
       "caught_by": "dfm",
       "expected": "reject",
       "correct": true,
-      "s": 2.1
+      "s": 3.4
     },
     {
       "part": "B",
@@ -273,7 +273,22 @@
       "caught_by": "torque",
       "expected": "reject",
       "correct": true,
-      "s": 0.5
+      "s": 1.0
+    },
+    {
+      "part": "B",
+      "defect": "finger beams below safety factor 2",
+      "status": "FAIL",
+      "caught_by": "strength",
+      "expected": "reject",
+      "correct": true,
+      "s": 4.3
+    },
+    {
+      "part": "B",
+      "defect": "overlap calculation crashes",
+      "expected": "reject",
+      "correct": true
     },
     {
       "part": "B",

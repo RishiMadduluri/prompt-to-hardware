@@ -468,6 +468,7 @@ def hand_mjcf(g: HandGeom, d: Design, meshdir: Path, obj: dict | None, torque_sc
     <geom type="plane" size="0.5 0.5 0.01" material="grid" friction="{friction} 0.005 0.0001"/>
     <body name="lift" pos="0 0 {lift_z:.4f}">
       <joint name="lift_z" type="slide" axis="0 0 1" range="-0.3 0.3" damping="30"/>
+      <joint name="shake_x" type="slide" axis="1 0 0" range="-0.05 0.05" damping="30"/>
       <geom type="box" size="0.01 0.01 0.01" mass="0.3" contype="0" conaffinity="0"/>
       <body name="palm" euler="0 180 0" pos="{g.S_h*mm} 0 0">
         <geom type="box" pos="{-0.004} 0 {(pb_top-6)*mm}" size="{0.012} {span_y*mm} {0.006}" density="{dens:.0f}" rgba="0.75 0.75 0.78 1"/>
@@ -482,6 +483,7 @@ def hand_mjcf(g: HandGeom, d: Design, meshdir: Path, obj: dict | None, torque_sc
   </equality>
   <actuator>
     <position name="lift" joint="lift_z" kp="6000" ctrlrange="-0.3 0.3"/>{acts}
+    <position name="shake" joint="shake_x" kp="6000" ctrlrange="-0.05 0.05"/>
   </actuator>
 </mujoco>"""
     return xml

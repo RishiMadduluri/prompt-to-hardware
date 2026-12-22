@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def _overlap(a, b):
     try:
         return (a & b).volume
     except Exception:
-        return float("nan")
+        return float("inf")   # the boolean failed: count it as an overlap, never as clear
 
 
 def module_interference(g, P, palm1):
@@ -127,51 +128,100 @@ def sim_kinematics(g, d, meshdir):
     return rows
 
 
-def sim_grasp(g, d, meshdir, obj, close_flex, render_path=None, friction=0.9, timestep=0.0005, on_step=None):
+# Grasp presets the planner tries in order: (palm height offset mm, outer fingers swung inward deg).
+# Swinging the outer fingers toward the middle one cages round objects instead of squeezing them out.
+GRASP_PRESETS = ((-6.0, 10.0), (-6.0, 0.0), (0.0, 0.0), (0.0, 10.0), (6.0, 10.0), (-12.0, 10.0))
+
+
+def finger_abduction(g, inward_deg):
+    """Abduction command per finger (deg), thumb last: outer fingers swing toward the middle."""
+    n = len(g.ys)
+    return [-inward_deg * (j - (n - 1) / 2) / max(1, (n - 1) / 2) for j in range(n)] + [0.0]
+
+
+def sim_grasp(g, d, meshdir, obj, close_flex, render_path=None, friction=0.9, timestep=0.0005, on_step=None, preset=GRASP_PRESETS[0]):
+    """Lower, close, lift 60 mm, hold, shake sideways (12 mm, 2.5 Hz), release: the same trial the gripper gets."""
     import mujoco
     xml = hand.hand_mjcf(g, d, meshdir, obj, friction=friction, timestep=timestep)
     m = mujoco.MjModel.from_xml_string(xml)
     dd = mujoco.MjData(m)
     ob = m.body("object").id
     names = [f"f{j}" for j in range(len(g.ys))] + ["th"]
-    z0 = dd.xpos[ob][2]
-    a_close = hand.ik(g, 0.0, math.radians(close_flex))
+    mujoco.mj_forward(m, dd)
+    z0 = float(dd.xpos[ob][2])
+    abd = [math.radians(a) for a in finger_abduction(g, preset[1])]
+    a_open = {n: hand.ik(g, a, 0.0) for n, a in zip(names, abd)}
+    a_close = {n: hand.ik(g, a, math.radians(close_flex)) for n, a in zip(names, abd)}
+    low, lift = -0.08 + preset[0] / 1000, 0.06
+    act = {n: (m.actuator(f"{n}_servop").id, m.actuator(f"{n}_servom").id) for n in names}
+    shake = m.actuator("shake").id
     frames, renderer = [], None
     if render_path:
         renderer = mujoco.Renderer(m, 360, 480)
         cam = mujoco.MjvCamera(); cam.lookat[:] = [g.S_h / 2000, 0, 0.07]; cam.distance = 0.42; cam.elevation = -12; cam.azimuth = 120
     finger_bodies = {m.body(f"{n}_finger").id for n in names}
-    max_pen, rec, step = 0.0, {}, 0
-    T = [0.6, 1.6, 2.4, 3.4]  # lower, close, lift, hold
+    max_pen, init_pen, z, step = 0.0, 0.0, {}, 0
+    T = [0.6, 1.6, 2.4, 3.4, 4.4, 5.2]  # lower, close, lift, hold, shake, release
+    flex = lambda: [round(math.degrees(dd.qpos[m.jnt_qposadr[m.joint(f"{n}_flex").id]]), 1) for n in names]
     while dd.time < T[-1]:
         t = dd.time
-        if t < T[0]:
-            dd.ctrl[0] = -0.08 * t / T[0]
-        else:
-            frac = min(1.0, (t - T[0]) / 0.7) if t < T[1] else 1.0
-            for n in names:
-                dd.ctrl[m.actuator(f"{n}_servop").id] = a_close[0] * frac
-                dd.ctrl[m.actuator(f"{n}_servom").id] = a_close[1] * frac
-            dd.ctrl[0] = -0.08 + (0.06 * min(1, (t - T[1]) / 0.6) if t >= T[1] else 0)
+        frac = 0.0 if t < T[0] or t >= T[4] else min(1.0, (t - T[0]) / 0.7)
+        for n in names:
+            for k in (0, 1):
+                dd.ctrl[act[n][k]] = a_open[n][k] + (a_close[n][k] - a_open[n][k]) * frac
+        dd.ctrl[0] = low * t / T[0] if t < T[0] else low + (lift * min(1, (t - T[1]) / 0.6) if t >= T[1] else 0)
+        dd.ctrl[shake] = 0.012 * math.sin(2 * math.pi * 2.5 * (t - T[3])) if T[3] <= t < T[4] else 0.0
         mujoco.mj_step(m, dd)
         if on_step:
             on_step(m, dd)
         step += 1
-        for i in range(dd.ncon):
-            c = dd.contact[i]
-            b1, b2 = m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]
-            if ob in (b1, b2) and (b1 in finger_bodies or b2 in finger_bodies):
-                max_pen = max(max_pen, -c.dist)
+        if t < T[3]:
+            for i in range(dd.ncon):
+                c = dd.contact[i]
+                b1, b2 = m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]
+                if ob in (b1, b2) and (b1 in finger_bodies or b2 in finger_bodies):
+                    max_pen = max(max_pen, -c.dist)
+                    if t < T[0]:
+                        init_pen = max(init_pen, -c.dist)
+        if "hold" not in z and dd.time >= T[3] - 0.01:
+            z["hold"], z["flex"] = float(dd.xpos[ob][2]) - z0, flex()
+            z["tilt"] = math.degrees(math.acos(min(1.0, abs(dd.xmat[ob].reshape(3, 3)[2, 2]))))
+        if "shake" not in z and dd.time >= T[4] - 0.01:
+            z["shake"] = float(dd.xpos[ob][2]) - z0
         if renderer and step % 200 == 0:
             renderer.update_scene(dd, cam); frames.append(renderer.render().copy())
-    lifted = dd.xpos[ob][2] - z0
-    rec = {"object": obj["name"], "lifted_mm": round(lifted * 1000, 1), "max_penetration_mm": round(max_pen * 1000, 2),
-           "flex_at_end": [round(math.degrees(dd.qpos[m.jnt_qposadr[m.joint(f'{n}_flex').id]]), 1) for n in names]}
-    rec["held"] = bool(lifted > 0.048 and max_pen < 0.0015)
+    end = dd.xpos[ob][2] - z0
+    released = bool(end < 0.5 * z["shake"]) if z["shake"] > 0.8 * lift else True
+    held = bool(z["hold"] > 0.8 * lift and max_pen < 0.0015 and init_pen < 0.0005 and released)
+    rec = {"object": obj["name"], "lifted_mm": round(z["hold"] * 1000, 1), "lifted_after_shake_mm": round(z["shake"] * 1000, 1),
+           "max_penetration_mm": round(max_pen * 1000, 2), "initial_penetration_mm": round(init_pen * 1000, 2),
+           "tilt_deg": round(z["tilt"], 1) if obj["type"] != "sphere" else None, "flex_at_end": z["flex"], "released": released,
+           "held": held, "survived_shake": bool(held and z["shake"] > 0.8 * lift)}
     if frames and render_path:
         from .sim import _save_strip
         _save_strip(frames, render_path)
     return rec
+
+
+def plan_grasp(g, d, meshdir, obj, close_flex, friction, presets=GRASP_PRESETS):
+    """First preset that holds and survives the shake at nominal, half timestep and -30% friction (hardest first);
+    otherwise the best one found. The chosen preset goes into the firmware."""
+    best = None
+    for p in presets:
+        row = {"object": obj["name"], "preset": {"palm_offset_mm": p[0], "inward_deg": p[1]}}
+        for tag, kw in (("low_friction", {"friction": friction * 0.7}), ("nominal", {"friction": friction}),
+                        ("half_dt", {"friction": friction, "timestep": 0.00025})):
+            row[tag] = sim_grasp(g, d, meshdir, obj, close_flex, preset=p, **kw)
+            if not row[tag]["survived_shake"] and best is not None:
+                break   # cannot beat a complete row on every test; try the next preset
+        if all(k in row for k in ("low_friction", "nominal", "half_dt")):
+            row["held"] = all(row[k]["held"] for k in ("nominal", "half_dt", "low_friction"))
+            row["survived_shake"] = all(row[k]["survived_shake"] for k in ("nominal", "half_dt", "low_friction"))
+            if best is None or (row["held"], row["survived_shake"]) > (best["held"], best["survived_shake"]):
+                best = row
+            if row["survived_shake"]:
+                break
+    return best
 
 
 def synthesize_hand(d, log):
@@ -274,12 +324,18 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
             {"name": f"sphere_d{(dmin+dmax)/2:.0f}", "type": "sphere", "d": (dmin + dmax) / 2, "mass_g": spec.payload_g}]
     (out / "renders").mkdir(exist_ok=True)
     grasps = []
-    for o in objs:
-        r = sim_grasp(g, d, out / "stl" / "collision", o, thl, render_path=out / "renders" / f"grasp_{o['name']}.png")
-        r2 = sim_grasp(g, d, out / "stl" / "collision", o, thl, friction=spec.friction * 0.7)
-        r["held_low_friction"] = r2["held"]
+    mesh = out / "stl" / "collision"
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:   # one object per process; the trials are independent
+        plans = list(pool.map(plan_grasp, *zip(*[(g, d, mesh, o, thl, spec.friction) for o in objs])))
+    for o, r in zip(objs, plans):
+        pr = (r["preset"]["palm_offset_mm"], r["preset"]["inward_deg"])
+        sim_grasp(g, d, mesh, o, thl, render_path=out / "renders" / f"grasp_{o['name']}.png", friction=spec.friction, preset=pr)
         grasps.append(r)
-        log.append(f"  - grasp {o['name']} {spec.payload_g:.0f} g: held={r['held']} (lift {r['lifted_mm']} mm, pen {r['max_penetration_mm']} mm, flex at end {r['flex_at_end']}), held at -30% friction={r2['held']}")
+        n = r["nominal"]
+        log.append(f"  - grasp {o['name']} {spec.payload_g:.0f} g with preset {r['preset']}: held in all 3 variants={r['held']}, survived shake={r['survived_shake']} "
+                   f"(nominal lift {n['lifted_mm']} mm, pen {n['max_penetration_mm']} mm, tilt {n['tilt_deg']} deg; low friction held={r['low_friction']['held']})")
+    log.append(f"- physics: held {sum(r['held'] for r in grasps)}/{len(grasps)} objects in all 3 variants, survived shake {sum(r['survived_shake'] for r in grasps)}/{len(grasps)}")
     # renders
     render.render_parts(hand.hand_assembly(g, P, 0, 0), out / "renders" / "hand_open.png", title="hand4: open")
     render.render_parts(hand.hand_assembly(g, P, thl - 6, thl - 6, abd_deg=(-nb[45] // 2, 0, nb[45] // 2)), out / "renders" / "hand_closed.png", title="hand4: closing, outer fingers abducted")
@@ -287,7 +343,7 @@ def run_hand(prompt, out: Path, spec: DesignSpec | None = None):
     export_step(Compound(children=[s for s, _ in asm.values()]), str(out / "step" / "hand_assembly_open.step"))
     # BOM
     bom = hand_bom(d, g, dfm, out)
-    fw = hand_firmware(g, d, out, thl, nb)
+    fw = hand_firmware(g, d, out, thl, nb, grasps)
     outputs.wiring(d, out)
     from .agent import requirement_gate
     req = requirement_gate(spec, {"total_usd": bom["total"], "mass_g": bom["mass_g"],
@@ -356,17 +412,20 @@ def hand_bom(d, g, dfm, out):
     return {"total": total, "mass_g": mass, "rows": [{"item": it, "ext_usd": round(q * u, 2)} for it, _, q, u, _, _ in rows]}
 
 
-def hand_firmware(g, d, out, thl, nb):
+def hand_firmware(g, d, out, thl, nb, grasps):
     fw = out / "firmware"; fw.mkdir(exist_ok=True)
     geom = {k: v for k, v in g.__dict__.items()}
+    presets = {r['object']: r['preset'] | {'abd_deg': finger_abduction(g, r['preset']['inward_deg'])} for r in grasps}
     code = f'''# Auto-generated by p2h (hand4). Host-side control for {2*(len(g.ys)+1)}x {g.servo} on a Waveshare Bus Servo Adapter.
 # The differential IK below is the same closed-form solution the pipeline validated in MuJoCo.
 # pip install pyserial feetech-servo-sdk   (check both names on PyPI first)
 import math, sys, time
-GEOM = {json.dumps(geom)}
+GEOM = {geom!r}
 BALL_R, HORN_T = {hand.BALL_R}, {hand.HORN_T}
 FLEX_LIMIT = {thl}            # fingers meet the thumb here with no object (interference check)
 ABD_LIMIT = {{0: {nb[0]}, 45: {nb[45]}, 90: {nb[90]}}}  # neighbour-clearance by flexion
+# Grasps that held in simulation: abduction per finger (thumb last) and how far to lower the palm relative to the default.
+GRASPS = {presets!r}
 
 def _R(axis, a):
     c, s = math.cos(a), math.sin(a)
@@ -415,7 +474,8 @@ if __name__ == "__main__":
     port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
     cmd = sys.argv[2] if len(sys.argv) > 2 else "open"
     n = {len(g.ys) + 1}
-    poses = {{"open": [(0, 0)]*n, "grasp": [(0, FLEX_LIMIT)]*n, "spread": [(-10, 20), (0, 20), (10, 20), (0, 0)]}}
+    poses = {{"open": [(0, 0)]*n, "grasp": [(a, FLEX_LIMIT) for a in next(iter(GRASPS.values()))["abd_deg"]],
+             **{{k: [(a, FLEX_LIMIT) for a in v["abd_deg"]] for k, v in GRASPS.items()}}, "spread": [(-10, 20), (0, 20), (10, 20), (0, 0)]}}
     command(port, poses[cmd])
 '''
     (fw / "hand_host.py").write_text(code)

@@ -8,6 +8,7 @@ patch over the allowed knobs. Each iteration is logged in run_log.md.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -17,7 +18,7 @@ from pathlib import Path
 
 
 from . import cad, checks, outputs, render, sim
-from .sizing import CATALOG, Design, size_design
+from .sizing import CATALOG, Design, servo_torque, size_design
 from .spec import DesignSpec, parse_prompt
 
 KNOBS = {"supply_v", "tpu_pads", "friction", "L1", "L2", "W", "T", "clearance", "S", "exclude_servos", "actuator_pref"}
@@ -41,9 +42,14 @@ def closing_limit(d: Design, parts, start=6, stop=90, step=2):
 
 
 def _stronger_exists(spec, servo):
-    from .sizing import servo_torque
     t = servo_torque(servo, spec.supply_v)[0]
     return any(servo_torque(n, spec.supply_v)[0] > t for n in CATALOG["servos"])
+
+
+class _Everything(set):
+    """A `tried` set in which every repair has been used."""
+    def __contains__(self, _):
+        return True
 
 
 def repair_rules(stage, report, spec: DesignSpec, over: dict, tried: set):
@@ -76,9 +82,21 @@ def repair_rules(stage, report, spec: DesignSpec, over: dict, tried: set):
         if any("servo" in k for k in report):
             return None  # the servo body itself collides: this layout cannot take it
         return once(f"clear{len(tried)}", "raise clearances +0.2 mm", None, {"clearance": over.get("clearance_cur", 0.3) + 0.2})
-    if stage == "shake":   # geometry only, so it costs nothing
-        return once("short", "shorten fingers 12% for a shorter moment arm (more grip force)", None,
-                    {"L1": over.get("L1_cur") * 0.88, "L2": over.get("L2_cur") * 0.88})
+    if stage == "shake":   # shorter fingers cost nothing, pads about $0.30
+        r = once("short", "shorten fingers 12% for a shorter moment arm (more grip force)", None,
+                 {"L1": over.get("L1_cur") * 0.88, "L2": over.get("L2_cur") * 0.88})
+        if r: return r
+        servo = report.get("servo")
+        if not spec.tpu_pads:
+            # pads lower the force the sizing asks for: keep it from answering with a weaker servo
+            weaker = {} if servo is None or spec.actuator_pref != "auto" else {"exclude_servos": tuple(sorted(
+                {*over.get("exclude_servos", ()), *(n for n in CATALOG["servos"] if CATALOG["servos"][n]["volt_range"][0] <= spec.supply_v <= CATALOG["servos"][n]["volt_range"][1]
+                 and servo_torque(n, spec.supply_v)[0] < servo_torque(servo, spec.supply_v)[0])}))}
+            r = once("tpu", "add TPU 95A fingertip pads (friction 0.5 -> 0.9)", {"tpu_pads": True, "friction": 0.9}, weaker)
+            if r: return r
+        if servo and not spec.supply_locked and spec.supply_v < min(6.0, CATALOG["servos"][servo]["volt_range"][1]):
+            return once("volt", "raise supply to 6.0 V for more torque", {"supply_v": 6.0})
+        return None
     if stage == "grasp":
         if not spec.tpu_pads:
             r = once("tpu", "add TPU 95A fingertip pads (friction 0.5 -> 0.9)", {"tpu_pads": True, "friction": 0.9})
@@ -150,98 +168,117 @@ def run(prompt: str | None, out: Path, spec_json: Path | None = None, use_llm=Fa
     over: dict = dict(overrides or {})
     tried: set = set()
     result = {}
-    for it in range(1, max_iter + 1):
-        log.append(f"\n## Iteration {it}\n")
-        d = size_design(spec, over)
-        over.update({"L1_cur": d.L1, "L2_cur": d.L2, "T_cur": d.T, "W_cur": d.W, "clearance_cur": d.clearance})
-        log += [f"- {line}" for line in d.log]
-        # Gate 1: torque
-        if d.torque_margin < 1.0:
-            rep = repair_rules("torque", {"servo": d.servo, "margin": d.torque_margin}, spec, over, tried) if not use_llm else \
-                (llm_repair("torque", asdict(d), spec, over) or repair_rules("torque", {"servo": d.servo}, spec, over, tried))
-            log.append(f"- GATE torque FAILED (margin {d.torque_margin:.2f}). Repair: {rep[0] if rep else 'none left'}")
-            if not rep:
+    best, n_it = None, 0
+    for replay in (False, True):
+        if replay:   # a later repair can make things worse: go back to the best design seen and rebuild it, with no more repairs
+            if best is None or (result and result["score"] >= best[0]):
                 break
-            _apply(spec, over, rep)
-            continue
-        log.append(f"- gate torque passed (margin {d.torque_margin:.2f})")
-        if d.fourbar is None:
-            log.append("- GATE four-bar FAILED: no linkage; stopping")
+            log.append(f"\n- The last repairs made the design weaker or broke a hard requirement. Back to the best design (survived shake {best[0][2]}).")
+            (_, spec, over), tried = best, _Everything()
+        for it in range(1, (1 if replay else max_iter) + 1):
+            n_it += 1
+            log.append(f"\n## Iteration {n_it}\n")
+            start = copy.deepcopy((spec, over))
+            d = size_design(spec, over)
+            over.update({"L1_cur": d.L1, "L2_cur": d.L2, "T_cur": d.T, "W_cur": d.W, "clearance_cur": d.clearance})
+            log += [f"- {line}" for line in d.log]
+            # Gate 1: torque
+            if d.torque_margin < 1.0:
+                rep = repair_rules("torque", {"servo": d.servo, "margin": d.torque_margin}, spec, over, tried) if not use_llm else \
+                    (llm_repair("torque", asdict(d), spec, over) or repair_rules("torque", {"servo": d.servo}, spec, over, tried))
+                log.append(f"- GATE torque FAILED (margin {d.torque_margin:.2f}). Repair: {rep[0] if rep else 'none left'}")
+                if not rep:
+                    break
+                _apply(spec, over, rep)
+                continue
+            log.append(f"- gate torque passed (margin {d.torque_margin:.2f})")
+            if d.fourbar is None:
+                log.append("- GATE four-bar FAILED: no linkage; stopping")
+                break
+            # Gate 2: CAD + DFM
+            files = cad.export_parts(d, out)
+            dfm = {}
+            for name, shp in files.items():
+                r = checks.dfm_part(name, shp, spec.printer_bed_mm)
+                r["count"] = 1 if name == "base" else spec.n_fingers
+                if name == "pad_tpu":
+                    r = checks.dfm_part(name, shp, spec.printer_bed_mm, material="TPU95A"); r["count"] = spec.n_fingers
+                    if r["frac_below_min_wall"] > 0: r["pass"], r["fails"] = True, []  # 1.5 mm flat skin by design
+                dfm[name] = r
+            bad = [k for k, v in dfm.items() if not v["pass"]]
+            log.append(f"- DFM: " + "; ".join(f"{k}: {'ok' if v['pass'] else v['fails']} (orient {v['orientation']}, overhang {v['overhang_mm2']} mm2, wall p1 {v['wall_p1_mm']} mm, {v['printed_mass_g_est']} g)" for k, v in dfm.items()))
+            if bad:
+                rep = repair_rules("dfm", dfm, spec, over, tried)
+                log.append(f"- GATE dfm FAILED on {bad}. Repair: {rep[0] if rep else 'none'}")
+                if not rep:
+                    break
+                _apply(spec, over, rep)
+                continue
+            strength = checks.strength_proximal(d)
+            log.append(f"- strength: {strength['stress_mpa']} MPa at the fork root under stall, safety factor {strength['safety_factor']}")
+            if not strength["pass"]:
+                rep = repair_rules("dfm", dfm, spec, over, tried)
+                log.append(f"- GATE strength FAILED (need safety factor 2). Repair: {rep[0] if rep else 'none'}")
+                if not rep:
+                    break
+                _apply(spec, over, rep)
+                continue
+            # Gate 3: interference + closing limit
+            parts = finger_parts(d)
+            lim = closing_limit(d, parts)
+            inter = checks.interference(lambda dd, a: cad.gripper_assembly(dd, a, parts), d, [0, lim / 2, lim])
+            log.append(f"- closing limit (fingertips touch, no object): {lim} deg proximal")
+            if inter:
+                log.append(f"- interference found: {json.dumps(inter)}")
+                rep = repair_rules("interference0", inter, spec, over, tried)
+                log.append(f"- GATE interference FAILED. Repair: {rep[0] if rep else 'none'}")
+                if not rep:
+                    break
+                _apply(spec, over, rep)
+                continue
+            log.append("- gate interference passed (no solid overlaps at 0, half and full closure)")
+            ap = checks.aperture(d)
+            if not ap["pass"]:
+                rep = repair_rules("aperture", ap, spec, over, tried)
+                log.append(f"- GATE aperture FAILED (open gap {ap['open_gap_mm']} mm, need {ap['need_mm']} mm). Repair: {rep[0] if rep else 'none'}")
+                if not rep:
+                    break
+                _apply(spec, over, rep)
+                continue
+            log.append(f"- gate aperture passed (open gap {ap['open_gap_mm']} mm >= {ap['need_mm']} mm)")
+            # Gate 4: physics
+            suite = sim.grasp_suite(d, out / "stl", lim, render_dir=out / "renders")
+            nhold = sum(r["pass_all"] for r in suite)
+            nshake = sum(r["shake_all"] for r in suite)
+            for r in suite:
+                n = r["nominal"]
+                log.append(f"  - {r['object']}: held={r['pass_all']} (approach {r['approach_frac']}, nominal lift {n['lifted_hold_mm']} mm, pen {n['max_penetration_mm']} mm, mcp at contact {n.get('mcp_closed_deg')}) shake={r['shake_all']}")
+            log.append(f"- physics: held {nhold}/{len(suite)} objects in all 3 variants, survived shake {nshake}/{len(suite)}")
+            score = (nhold == len(suite), requirement_gate(spec, outputs.bom(d, dfm, out, tpu_pads=spec.tpu_pads))["status"] == "PASS", nshake)
+            if best is None or score > best[0]:
+                best = (score, *start)
+            if nhold < len(suite):
+                rep = repair_rules("grasp", {"servo": d.servo, "suite": suite}, spec, over, tried)
+                log.append(f"- GATE physics FAILED. Repair: {rep[0] if rep else 'none left'}")
+                if rep:
+                    _apply(spec, over, rep)
+                    continue
+            elif nshake < len(suite) and it < max_iter:
+                rep = repair_rules("shake", {"servo": d.servo, "suite": suite}, spec, over, tried)
+                if rep:
+                    log.append(f"- WEAK: objects slip when shaken. Repair: {rep[0]}")
+                    _apply(spec, over, rep)
+                    continue
+                log.append("- NOTE: some objects still slip when shaken; no repair left (reported, not a gate)")
+            physics_ok = nhold == len(suite)
+            b_est = outputs.bom(d, dfm, out, tpu_pads=spec.tpu_pads)
+            req = requirement_gate(spec, b_est)
+            for line in req["lines"]:
+                log.append(f"- {line}")
+            status = "FAIL" if not physics_ok else req["status"]
+            result = {"status": status, "passed": status == "PASS", "requirements": req, "design": d, "dfm": dfm,
+                      "score": score, "strength": strength, "limit": lim, "aperture": ap, "suite": suite, "iterations": n_it}
             break
-        # Gate 2: CAD + DFM
-        files = cad.export_parts(d, out)
-        dfm = {}
-        for name, shp in files.items():
-            r = checks.dfm_part(name, shp, spec.printer_bed_mm)
-            r["count"] = 1 if name == "base" else spec.n_fingers
-            if name == "pad_tpu":
-                r = checks.dfm_part(name, shp, spec.printer_bed_mm, material="TPU95A"); r["count"] = spec.n_fingers
-                if r["frac_below_min_wall"] > 0: r["pass"], r["fails"] = True, []  # 1.5 mm flat skin by design
-            dfm[name] = r
-        bad = [k for k, v in dfm.items() if not v["pass"]]
-        log.append(f"- DFM: " + "; ".join(f"{k}: {'ok' if v['pass'] else v['fails']} (orient {v['orientation']}, overhang {v['overhang_mm2']} mm2, wall p1 {v['wall_p1_mm']} mm, {v['printed_mass_g_est']} g)" for k, v in dfm.items()))
-        if bad:
-            rep = repair_rules("dfm", dfm, spec, over, tried)
-            log.append(f"- GATE dfm FAILED on {bad}. Repair: {rep[0] if rep else 'none'}")
-            if not rep:
-                break
-            _apply(spec, over, rep)
-            continue
-        strength = checks.strength_proximal(d)
-        log.append(f"- strength: {strength['stress_mpa']} MPa at the fork root under stall, safety factor {strength['safety_factor']}")
-        # Gate 3: interference + closing limit
-        parts = finger_parts(d)
-        lim = closing_limit(d, parts)
-        inter = checks.interference(lambda dd, a: cad.gripper_assembly(dd, a, parts), d, [0, lim / 2, lim])
-        log.append(f"- closing limit (fingertips touch, no object): {lim} deg proximal")
-        if inter:
-            log.append(f"- interference found: {json.dumps(inter)}")
-            rep = repair_rules("interference0", inter, spec, over, tried)
-            log.append(f"- GATE interference FAILED. Repair: {rep[0] if rep else 'none'}")
-            if not rep:
-                break
-            _apply(spec, over, rep)
-            continue
-        log.append("- gate interference passed (no solid overlaps at 0, half and full closure)")
-        ap = checks.aperture(d)
-        if not ap["pass"]:
-            rep = repair_rules("aperture", ap, spec, over, tried)
-            log.append(f"- GATE aperture FAILED (open gap {ap['open_gap_mm']} mm, need {ap['need_mm']} mm). Repair: {rep[0] if rep else 'none'}")
-            if not rep:
-                break
-            _apply(spec, over, rep)
-            continue
-        log.append(f"- gate aperture passed (open gap {ap['open_gap_mm']} mm >= {ap['need_mm']} mm)")
-        # Gate 4: physics
-        suite = sim.grasp_suite(d, out / "stl", lim, render_dir=out / "renders")
-        nhold = sum(r["pass_all"] for r in suite)
-        nshake = sum(r["shake_all"] for r in suite)
-        for r in suite:
-            n = r["nominal"]
-            log.append(f"  - {r['object']}: held={r['pass_all']} (approach {r['approach_frac']}, nominal lift {n['lifted_hold_mm']} mm, pen {n['max_penetration_mm']} mm, mcp at contact {n.get('mcp_closed_deg')}) shake={r['shake_all']}")
-        log.append(f"- physics: held {nhold}/{len(suite)} objects in all 3 variants, survived shake {nshake}/{len(suite)}")
-        if nhold < len(suite):
-            rep = repair_rules("grasp", {"servo": d.servo, "suite": suite}, spec, over, tried)
-            log.append(f"- GATE physics FAILED. Repair: {rep[0] if rep else 'none left'}")
-            if rep:
-                _apply(spec, over, rep)
-                continue
-        elif nshake < len(suite) and it < max_iter:
-            rep = repair_rules("shake", {"suite": suite}, spec, over, tried)
-            if rep:
-                log.append(f"- WEAK: objects slip when shaken. Repair: {rep[0]}")
-                _apply(spec, over, rep)
-                continue
-            log.append("- NOTE: some objects still slip when shaken; no repair left (reported, not a gate)")
-        physics_ok = nhold == len(suite)
-        b_est = outputs.bom(d, dfm, out, tpu_pads=spec.tpu_pads)
-        req = requirement_gate(spec, b_est)
-        for line in req["lines"]:
-            log.append(f"- {line}")
-        status = "FAIL" if not physics_ok else req["status"]
-        result = {"status": status, "passed": status == "PASS", "requirements": req, "design": d, "dfm": dfm,
-                  "strength": strength, "limit": lim, "aperture": ap, "suite": suite, "iterations": it}
-        break
     if not result:
         log.append("\n**No design passed all gates.**")
         (out / "run_log.md").write_text("\n".join(log))

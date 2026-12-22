@@ -99,6 +99,25 @@ def part_b():
     run_with("fingers 1.6 mm thick (thin walls)", overrides={"T": 1.6, "W": 6.0})
     run_with("too weak: 4.8 V, no pads", spec_mut=lambda s: (setattr(s, "supply_v", 4.8), setattr(s, "tpu_pads", False), setattr(s, "friction", 0.5)))
 
+    # a check that breaks down must reject the design, never wave it through
+    def broken(name, attr, fake):
+        saved = getattr(checks, attr)
+        setattr(checks, attr, fake)
+        try:
+            run_with(name)
+        finally:
+            setattr(checks, attr, saved)
+
+    broken("finger beams below safety factor 2", "strength_proximal", lambda *a, **k: dict(good["strength"], safety_factor=1.2, **{"pass": False}))
+    from build123d import Box
+
+    class Crash(Box):
+        def __and__(self, other):
+            raise RuntimeError("boolean failed")
+    ok = bool(checks.interference(lambda d, a: {"a": (Crash(9, 9, 9),), "b": (Crash(9, 9, 9),)}, None, [0]))
+    rows.append({"part": "B", "defect": "overlap calculation crashes", "expected": "reject", "correct": ok})
+    print(f"B  {'OK ' if ok else 'MISS'} overlap calculation crashes: counted as an overlap={ok}")
+
     # build-pack defects on the good design
     d = good["design"]
     lim = good["limit"]
@@ -146,7 +165,10 @@ def part_b():
 
 def main():
     t0 = time.time()
-    rows = part_a() + part_b()
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(2) as pool:
+        a, b = pool.submit(part_a), pool.submit(part_b)
+        rows = a.result() + b.result()
     bad = [r for r in rows if r["expected"] == "reject"]
     ctl = [r for r in rows if r["expected"] == "pass"]
     summary = {"defects": len(bad), "caught": sum(r["correct"] for r in bad), "controls": len(ctl),

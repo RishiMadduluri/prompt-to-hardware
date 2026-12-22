@@ -84,14 +84,15 @@ Prompt: 'design an Amazing Hand style robot hand that can pick up a 150 g bottle
   - target abd/flex [-10, 40] -> horns [14.9, 30.2] -> reached [-9.9, 39.6]
   - target abd/flex [15, 20] -> horns [22.6, -0.4] -> reached [14.9, 19.8]
   - target abd/flex [-15, 20] -> horns [-0.0, 22.0] -> reached [-14.9, 19.8]
-  - grasp cylinder_d30 150 g: held=True (lift 92.8 mm, pen 0.5 mm, flex at end [83.7, 34.8, 83.7, 34.8]), held at -30% friction=True
-  - grasp cylinder_d50 150 g: held=True (lift 94.6 mm, pen 0.55 mm, flex at end [81.1, 29.8, 80.6, 11.2]), held at -30% friction=True
-  - grasp cylinder_d70 150 g: held=True (lift 96.6 mm, pen 0.84 mm, flex at end [53.1, 20.9, 47.3, -5.5]), held at -30% friction=True
-  - grasp sphere_d50 150 g: held=True (lift 81.7 mm, pen 0.62 mm, flex at end [83.7, 20.6, 83.7, 20.6]), held at -30% friction=False
+  - grasp cylinder_d30 150 g with preset {'palm_offset_mm': -6.0, 'inward_deg': 10.0}: held in all 3 variants=True, survived shake=False (nominal lift 57.2 mm, pen 0.51 mm, tilt 0.2 deg; low friction held=True)
+  - grasp cylinder_d50 150 g with preset {'palm_offset_mm': -6.0, 'inward_deg': 10.0}: held in all 3 variants=True, survived shake=True (nominal lift 58.9 mm, pen 0.55 mm, tilt 2.3 deg; low friction held=True)
+  - grasp cylinder_d70 150 g with preset {'palm_offset_mm': -6.0, 'inward_deg': 10.0}: held in all 3 variants=True, survived shake=True (nominal lift 59.6 mm, pen 0.65 mm, tilt 4.8 deg; low friction held=True)
+  - grasp sphere_d50 150 g with preset {'palm_offset_mm': -6.0, 'inward_deg': 10.0}: held in all 3 variants=True, survived shake=True (nominal lift 57.7 mm, pen 0.58 mm, tilt None deg; low friction held=True)
+- physics: held 4/4 objects in all 3 variants, survived shake 3/4
 - gate budget_usd passed (176.32 vs 200.0 $, hard)
 - gate max_mass_g passed (237.6 vs 400.0 g, hard)
 - STATUS PASS
 
 ## Build pack (PASS)
 - BOM $176.32 (budget $200.0), mass 237.6 g (budget 400.0 g)
-- wall time 249 s
+- wall time 712 s

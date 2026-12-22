@@ -108,7 +108,7 @@ def interference(assembly_fn, d, angles, allowed=()):
                 try:
                     v = (asm[a][0] & asm[b][0]).volume
                 except Exception:
-                    v = float("nan")
+                    v = float("inf")   # the boolean failed: count it as an overlap, never as clear
                 if v > 1.0:   # mm^3; ignore tessellation-level slivers
                     rec = out.setdefault(f"{a}|{b}", {"first_deg": ang, "max_mm3": 0.0})
                     rec["max_mm3"] = max(rec["max_mm3"], round(v, 1))

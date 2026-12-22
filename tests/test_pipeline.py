@@ -86,6 +86,9 @@ def test_shake_repair_shortens_fingers_once():
     s, tried = parse_prompt("gripper 100 g up to 60 mm MG90S"), set()
     _, sp, op = repair_rules("shake", {}, s, {"L1_cur": 45.0, "L2_cur": 34.0}, tried)
     assert sp == {} and abs(op["L1"] - 39.6) < 1e-9
+    # then pads, then nothing: each repair is tried once
+    _, sp, op = repair_rules("shake", {}, s, {"L1_cur": 39.6, "L2_cur": 30.0}, tried)
+    assert sp == {"tpu_pads": True, "friction": 0.9} and op == {}
     assert repair_rules("shake", {}, s, {"L1_cur": 39.6, "L2_cur": 30.0}, tried) is None
 
 
@@ -107,6 +110,62 @@ def test_hand_end_to_end(tmp_path):
     assert sum(r["held"] for r in res["grasps"]) >= 3
     assert res["plate_screws"] >= 6 and (tmp_path / "stl" / "chassis_plate.stl").exists()
     assert res["status"] in ("PASS", "NEAR_FEASIBLE") and res["torque_margin"] >= 0.85
+
+
+def test_pads_repair_keeps_the_servo():
+    from p2h.agent import _apply, repair_rules
+    s = parse_prompt("a two-finger gripper that can lift 100 g objects up to 85 mm wide, under $80")
+    d = size_design(s, {})
+    over, tried = {"L1_cur": d.L1, "L2_cur": d.L2}, {"short"}
+    rep = repair_rules("shake", {"servo": d.servo}, s, over, tried)
+    _apply(s, over, rep)
+    assert s.tpu_pads and size_design(s, over).servo == d.servo
+
+
+def test_worse_repair_is_undone(tmp_path, monkeypatch):
+    """If every later repair is worse, the result is the earlier design, rebuilt."""
+    from p2h import agent, sim
+    shakes = iter([4, 3, 2, 1, 4])
+    def fake(d, *a, **k):
+        n = next(shakes)
+        return [{"object": f"o{i}", "approach_frac": 0.35, "pass_all": True, "shake_all": i < n,
+                 "nominal": {"lifted_hold_mm": 80, "max_penetration_mm": 0.1}} for i in range(5)]
+    monkeypatch.setattr(sim, "grasp_suite", fake)
+    monkeypatch.setattr(agent, "write_assembly", lambda *a: None)
+    first = size_design(parse_prompt("gripper 100 g up to 60 mm, under $80"), {})
+    r = agent.run("gripper 100 g up to 60 mm, under $80", tmp_path)
+    assert sum(q["shake_all"] for q in r["suite"]) == 4
+    assert (r["design"].L1, r["design"].servo, r["design"].servo_v) == (first.L1, first.servo, first.servo_v)
+    assert DesignSpec.from_json((tmp_path / "spec.json").read_text()).tpu_pads is False
+
+
+def test_hand_firmware_loads_and_matches_simulated_ik(tmp_path):
+    import importlib.util
+    from p2h import hand_agent
+    g = hand.HandGeom(L1=31.68, L2=25.34, W=16.0, T=12.0, r_h=15.0, z2=-39.0)
+    row = {"object": "cylinder_d50", "preset": {"palm_offset_mm": -6.0, "inward_deg": 10.0}}
+    hand_agent.hand_firmware(g, None, tmp_path, 90, {0: 20, 45: 20, 90: 20}, [row])
+    sp = importlib.util.spec_from_file_location("hand_host", tmp_path / "firmware" / "hand_host.py")
+    fw = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(fw)          # the generated file must at least start
+    for abd, flex in ((0, 0), (10, 90), (-10, 45)):
+        a = math.radians(abd), math.radians(flex)
+        assert fw.ik(*a) == pytest.approx(hand.ik(g, *a), abs=1e-9)
+    assert fw.GRASPS["cylinder_d50"]["abd_deg"] == [10, 0, -10, 0]
+    assert max(map(abs, fw.GRASPS["cylinder_d50"]["abd_deg"])) <= min(fw.ABD_LIMIT.values())
+
+
+def test_tip_tracking_picks_up_a_small_ball(tmp_path):
+    """A 19 mm ball slips when the arm stays still while the fingers curl, and holds when it follows the fingertips."""
+    from p2h import sim
+    from p2h.agent import closing_limit, finger_parts
+    d = size_design(parse_prompt("a two-finger gripper that can lift 100 g objects up to 25 mm wide, with soft pads"), {})
+    cad.export_parts(d, tmp_path)
+    lim = closing_limit(d, finger_parts(d))
+    ball = next(o for o in sim.object_suite(d) if o["type"] == "sphere")
+    xml = sim.gripper_mjcf(d, tmp_path / "stl", ball, flex_limit_deg=lim, approach_frac=0.35)
+    assert not sim.run_grasp(xml, math.radians(lim))["held"]
+    assert sim.run_grasp(xml, math.radians(lim), track=sim.tip_track(d, ball, 0.35))["held"]
 
 
 def test_budget_is_hard():

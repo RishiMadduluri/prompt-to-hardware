@@ -45,11 +45,11 @@ class Rec:
 
 
 def grasp_job(a):
-    d, stl, lim, obj, frac, tag, kw, bodies = a
+    d, stl, lim, obj, (frac, follow), tag, kw, bodies = a
     sc = type("S", (), {"d": {"bodies": bodies}})()
     r = Rec(sc, d)
     xml = sim.gripper_mjcf(d, Path(stl), obj, flex_limit_deg=lim, approach_frac=frac, **kw)
-    res = sim.run_grasp(xml, math.radians(lim), on_step=r)
+    res = sim.run_grasp(xml, math.radians(lim), on_step=r, track=sim.tip_track(d, obj, frac) if follow else None)
     return {"object": obj, "variant": tag, "frames": r.fr, "obj_frames": r.ob, "held": res["held"], "shake": res["survived_shake"]}
 
 
@@ -61,7 +61,7 @@ def gripper(run, out, pool):
     sc.d["meta"] = {"limit": ck["limit"], "L1": d.L1, "L2": d.L2, "S": d.S, "base_z_mm": cad.base_top(d) - cad.BASE_T}
     sc.save()
     var = {"nominal": {}, "half_dt": {"timestep": 0.0005}, "low_friction": {"friction": d.spec["friction"] * 0.7}}
-    fr = {r["object"]: r["approach_frac"] for r in ck["suite"]}
+    fr = {r["object"]: (r["approach_frac"], r.get("follow_tips", False)) for r in ck["suite"]}
     jobs = [(d, str((run / "stl").resolve()), ck["limit"], o, fr[o["name"]], t, kw, sc.d["bodies"])
             for t, kw in var.items() for o in sim.object_suite(d)]
     # the design one repair earlier: same spec, fingers not yet shortened
@@ -84,10 +84,10 @@ def hand_load(run):
 
 
 def hand_grasp_job(a):
-    g, d, mesh, obj, lim, bodies = a
+    g, d, mesh, obj, lim, bodies, preset = a
     r = Rec(type("S", (), {"d": {"bodies": bodies}})(), None)
-    res = hand_agent.sim_grasp(g, d, Path(mesh), obj, lim, on_step=r)
-    return {"object": obj, "variant": "nominal", "frames": r.fr, "obj_frames": r.ob, "held": res["held"]}
+    res = hand_agent.sim_grasp(g, d, Path(mesh), obj, lim, on_step=r, preset=preset)
+    return {"object": obj, "variant": "nominal", "shake": res["survived_shake"], "frames": r.fr, "obj_frames": r.ob, "held": res["held"]}
 
 
 def _ss(t, a, b):
@@ -140,8 +140,37 @@ def hand_(run, out, pool):
     objs = [{"name": f"cylinder_d{x:.0f}", "type": "cylinder", "d": x, "h": 70, "mass_g": pg} for x in (dmin, (dmin + dmax) / 2, dmax)]
     objs.append({"name": f"sphere_d{(dmin+dmax)/2:.0f}", "type": "sphere", "d": (dmin + dmax) / 2, "mass_g": pg})
     lim = ck["thumb_limit"]
-    return ([("hand_suite.json", pool.submit(hand_grasp_job, (g, d, mesh, o, lim, sc.d["bodies"]))) for o in objs]
+    ps = {r["object"]: (r["preset"]["palm_offset_mm"], r["preset"]["inward_deg"]) for r in ck["grasps"]}
+    return ([("hand_suite.json", pool.submit(hand_grasp_job, (g, d, mesh, o, lim, sc.d["bodies"], ps[o["name"]]))) for o in objs]
             + [("hand_motion.json", pool.submit(hand_motion_job, (g, d, mesh, lim, sc.d["bodies"])))])
+
+
+def field_job(a):
+    """One prompt of the sweep: its own parts and one of its own graded trials (nominal physics)."""
+    key, run, out, pick = a
+    d = load_design(run)
+    ck = json.loads((run / "checks.json").read_text())
+    sc = ex.gripper_scene(d, out / key)
+    sc.d["frames"] = [ex.gripper_pose(d, 0, sc)]
+    sc.d["meta"] = {"limit": ck["limit"], "S": d.S, "status": ck["status"], "payload_g": d.spec["payload_g"], "max_mm": d.spec["object_diam_mm"][1], "servo": d.servo}
+    sc.save()
+    row = ck["suite"][pick]
+    obj = next(o for o in sim.object_suite(d) if o["name"] == row["object"])
+    r = grasp_job((d, str((run / "stl").resolve()), ck["limit"], obj, (row["approach_frac"], row.get("follow_tips", False)), "nominal", {}, sc.d["bodies"]))
+    assert r["held"] == row["nominal"]["held"], (key, "the replay must match the graded trial")
+    (out / f"{key}.json").write_text(json.dumps(r))
+    return key, r["held"], r["shake"]
+
+
+def field(sweep, out):
+    from train.prompt_sweep import prompts
+    out.mkdir(parents=True, exist_ok=True)
+    pick = (2, 3, 1, 4)     # largest cylinder, sphere, middle cylinder, box
+    jobs = [(k, sweep / k, out, pick[(i + i // 8) % 4]) for i, k in enumerate(prompts()) if (sweep / k / "design.json").exists()]
+    with ProcessPoolExecutor(8) as pool:
+        res = list(pool.map(field_job, jobs))
+    (out / "field.json").write_text(json.dumps([k for k, *_ in res]))
+    print("field", len(res), "designs; held", sum(h for _, h, _ in res), "survived shake", sum(s for *_, s in res))
 
 
 def main():
@@ -149,7 +178,10 @@ def main():
     ap.add_argument("--gripper", type=Path, default=ROOT / "runs/film/gripper")
     ap.add_argument("--hand", type=Path, default=ROOT / "runs/film/hand4")
     ap.add_argument("--out", type=Path, default=ROOT / "runs/film/scenes")
+    ap.add_argument("--field", type=Path, help="only build the wide shot of every design in this sweep folder")
     a = ap.parse_args()
+    if a.field:
+        return field(a.field, a.out / "field")
     a.out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(6) as pool:
         futs = hand_(a.hand, a.out, pool) + gripper(a.gripper, a.out, pool)

@@ -5,3 +5,5 @@ runs/latest/
 runs/_before_review/
 .env
 runs/film/
+runs/sweep*/
+runs/heldout*/

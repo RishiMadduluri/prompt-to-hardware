@@ -122,10 +122,12 @@ def pad_geom(d, mirrored, mu):
             f'size="{(x1-x0)/2*mm} {(y1-y0)/2*mm} {(z1-z0)/2*mm}" density="1210" rgba="0.15 0.15 0.15 1" friction="{mu} 0.005 0.0001"/>')
 
 
-def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.0, 1.0, 1.0, 0.8), on_step=None):
+def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.0, 1.0, 1.0, 0.8), on_step=None, track=None):
     """Lower, close, lift, hold, shake, release. Returns metrics. on_step(model, data) sees every step (used by the film).
 
     Anti-exploit checks: (1) the fingers may not start inside the object (initial penetration);
+    `track` = (L1, L2, z0_tip, z_tip) in metres: the arm lowers while the fingers curl, using the measured joint angles, so
+    the rising fingertips stay z_tip above the table. Without it a small ball is touched above its middle and squeezed out.
     (2) after release the object must fall, otherwise the 'grasp' was a wedge or a sticky contact."""
     import mujoco
     m = mujoco.MjModel.from_xml_string(xml)
@@ -145,6 +147,8 @@ def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.
     finger_bodies = {m.body(f"{k}_{n}").id for k in ("prox", "dist") for n in "AB"}
     phases = ["lower", "close", "lift", "hold", "shake", "release"]
     init_pen = 0.0
+    low = -0.08
+    jq = [m.jnt_qposadr[m.joint(f"{j}_A").id] for j in ("mcp", "pip")]
     t_end = np.cumsum(seconds)
     z0 = dd.xpos[obj][2]
     rec = {}
@@ -155,17 +159,21 @@ def run_grasp(xml, close_rad, lift=0.06, render_path=None, seconds=(0.5, 1.5, 1.
         if ph == "lower":
             dd.ctrl[0] = -0.08 * min(1, t / seconds[0])
         elif ph in ("close",):
-            dd.ctrl[0] = -0.08
+            if track:
+                a, b = dd.qpos[jq[0]], dd.qpos[jq[1]]
+                rise = track[0] * (1 - math.cos(a)) + track[1] * (1 - math.cos(a + b))
+                low = min(low, -0.08 - max(0.0, track[2] + rise - track[3]) * min(1, (t - t_end[0]) / 0.3))
+            dd.ctrl[0] = low
             dd.ctrl[2:] = close_rad * min(1, (t - t_end[0]) / 0.6)
         elif ph == "release":
-            dd.ctrl[0] = -0.08 + lift
+            dd.ctrl[0] = low + lift
             dd.ctrl[1] = 0.0
             dd.ctrl[2:] = 0.0
         elif ph in ("lift", "hold"):
-            dd.ctrl[0] = -0.08 + lift * (min(1, (t - t_end[1]) / 0.6) if ph == "lift" else 1)
+            dd.ctrl[0] = low + lift * (min(1, (t - t_end[1]) / 0.6) if ph == "lift" else 1)
             dd.ctrl[2:] = close_rad
         else:
-            dd.ctrl[0] = -0.08 + lift
+            dd.ctrl[0] = low + lift
             dd.ctrl[1] = 0.012 * math.sin(2 * math.pi * 2.5 * (t - t_end[3]))
             dd.ctrl[2:] = close_rad
         mujoco.mj_step(m, dd)
@@ -235,17 +243,24 @@ def object_suite(d: Design):
     ]
 
 
+def tip_track(d: Design, obj, frac, z_tip=2.0):
+    """run_grasp's `track` for a descent that keeps the fingertips z_tip mm above the table while they curl."""
+    oh = obj["d"] if obj["type"] == "sphere" else obj["h"]
+    return d.L1 / 1000, d.L2 / 1000, (max(4.0, oh * frac) + 2) / 1000, z_tip / 1000
+
+
 def grasp_suite(d: Design, stl_dir, flex_limit_deg, render_dir=None):
     results = []
     close = math.radians(flex_limit_deg)
     for obj in object_suite(d):
         # a tiny grasp planner: try approach heights (fraction of object height for the
         # fingertips), keep the first that holds in every robustness variant
-        for frac in (0.35, 0.2, 0.5):
-            row = {"object": obj["name"], "approach_frac": frac}
+        for frac, follow in ((0.35, False), (0.2, False), (0.5, False), (0.35, True)):
+            row = {"object": obj["name"], "approach_frac": frac, "follow_tips": follow}
+            tr = tip_track(d, obj, frac) if follow else None
             for tag, kw in {"nominal": {}, "half_dt": {"timestep": 0.0005}, "low_friction": {"friction": d.spec["friction"] * 0.7}}.items():
                 xml = gripper_mjcf(d, Path(stl_dir), obj, flex_limit_deg=flex_limit_deg, approach_frac=frac, **kw)
-                r = run_grasp(xml, close)
+                r = run_grasp(xml, close, track=tr)
                 row[tag] = r
             row["pass_all"] = all(row[k]["held"] for k in ("nominal", "half_dt", "low_friction"))
             row["shake_all"] = all(row[k]["survived_shake"] for k in ("nominal", "half_dt", "low_friction"))
@@ -253,6 +268,7 @@ def grasp_suite(d: Design, stl_dir, flex_limit_deg, render_dir=None):
                 break
         if render_dir:
             xml = gripper_mjcf(d, Path(stl_dir), obj, flex_limit_deg=flex_limit_deg, approach_frac=row["approach_frac"])
-            run_grasp(xml, close, render_path=Path(render_dir) / f"grasp_{obj['name']}.png")
+            run_grasp(xml, close, render_path=Path(render_dir) / f"grasp_{obj['name']}.png",
+                      track=tip_track(d, obj, row["approach_frac"]) if row["follow_tips"] else None)
         results.append(row)
     return results

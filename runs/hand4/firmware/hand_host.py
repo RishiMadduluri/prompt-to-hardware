@@ -2,10 +2,12 @@
 # The differential IK below is the same closed-form solution the pipeline validated in MuJoCo.
 # pip install pyserial feetech-servo-sdk   (check both names on PyPI first)
 import math, sys, time
-GEOM = {"L1": 31.680000000000003, "L2": 25.344000000000005, "W": 16.0, "T": 12.0, "bend_deg": 28.0, "tongue_w": 9.0, "c": 0.3, "Z_A": -12.0, "e": 9.0, "r_h": 15.0, "pitch": 28.0, "z1": -25.0, "z2": -39.0, "dorsal_minus": false, "S_h": 113.79657457449125, "servo": "SCS0009", "ys": [-28.0, 0.0, 28.0]}
+GEOM = {'L1': 31.680000000000003, 'L2': 25.344000000000005, 'W': 16.0, 'T': 12.0, 'bend_deg': 28.0, 'tongue_w': 9.0, 'c': 0.3, 'Z_A': -12.0, 'e': 9.0, 'r_h': 15.0, 'pitch': 28.0, 'z1': -25.0, 'z2': -39.0, 'dorsal_minus': False, 'S_h': 113.79657457449125, 'servo': 'SCS0009', 'ys': [-28.0, 0.0, 28.0]}
 BALL_R, HORN_T = 2.4, 2.5
 FLEX_LIMIT = 90            # fingers meet the thumb here with no object (interference check)
 ABD_LIMIT = {0: 20, 45: 20, 90: 20}  # neighbour-clearance by flexion
+# Grasps that held in simulation: abduction per finger (thumb last) and how far to lower the palm relative to the default.
+GRASPS = {'cylinder_d30': {'palm_offset_mm': -6.0, 'inward_deg': 10.0, 'abd_deg': [10.0, -0.0, -10.0, 0.0]}, 'cylinder_d50': {'palm_offset_mm': -6.0, 'inward_deg': 10.0, 'abd_deg': [10.0, -0.0, -10.0, 0.0]}, 'cylinder_d70': {'palm_offset_mm': -6.0, 'inward_deg': 10.0, 'abd_deg': [10.0, -0.0, -10.0, 0.0]}, 'sphere_d50': {'palm_offset_mm': -6.0, 'inward_deg': 10.0, 'abd_deg': [10.0, -0.0, -10.0, 0.0]}}
 
 def _R(axis, a):
     c, s = math.cos(a), math.sin(a)
@@ -54,5 +56,6 @@ if __name__ == "__main__":
     port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
     cmd = sys.argv[2] if len(sys.argv) > 2 else "open"
     n = 4
-    poses = {"open": [(0, 0)]*n, "grasp": [(0, FLEX_LIMIT)]*n, "spread": [(-10, 20), (0, 20), (10, 20), (0, 0)]}
+    poses = {"open": [(0, 0)]*n, "grasp": [(a, FLEX_LIMIT) for a in next(iter(GRASPS.values()))["abd_deg"]],
+             **{k: [(a, FLEX_LIMIT) for a in v["abd_deg"]] for k, v in GRASPS.items()}, "spread": [(-10, 20), (0, 20), (10, 20), (0, 0)]}
     command(port, poses[cmd])
