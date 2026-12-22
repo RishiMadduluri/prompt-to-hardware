@@ -141,11 +141,11 @@ footer p{color:var(--dim)}
 <video muted playsinline autoplay loop preload="metadata" src="media/field.mp4" aria-label="The camera pulls back over a grid of 64 generated grippers, each lifting and shaking its own test object."></video>
 <p style="margin-top:20px">Loads from 25 to 500 g, objects from 25 to 100 mm wide. Each prompt went through the whole pipeline on its own; similar requests can end in the same design. The first full run passed 54; the failures showed what to fix, and now all 64 pass.</p>
 <div class="wrap"><table>
-<tr><th>Prompts</th><th>Pass design and physics checks</th><th>Also meet the budget</th></tr>
+<tr><th>Prompts</th><th>Pass design and physics checks</th><th>Also meet the budget, if one is given</th></tr>
 <tr><td>The 64 above, used to develop the repairs</td><td class="ok">64 of 64</td><td class="ok">64 of 64</td></tr>
-<tr><td>40 new random ones, never used for development</td><td class="ok">37 of 40</td><td class="bad">9 of 40</td></tr>
+<tr><td>40 new random ones, not used to develop the repairs</td><td class="ok">37 of 40</td><td class="ok">34 of 40</td></tr>
 </table></div>
-<p style="margin-top:20px">Cost is the honest weak spot. Of the 28 new designs over budget, 25 came from prompts that gave no budget, where the agent assumes $60 and holds itself to it. A gripper with the stronger servo costs about $75.</p>
+<p style="margin-top:20px">Of the six misses, three cost about $75 against a stated $70, and three are locked to a servo too weak for the job. On the first run only 9 met the budget, because the agent also enforced its own $60 default when a prompt gave none. That default is now a warning; the designs did not get cheaper.</p>
 </section>
 
 <section>

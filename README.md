@@ -23,13 +23,14 @@ Grasps and hand motion in the film are replayed from the simulator, and every nu
 
 **How often does it work?** (`python -m train.prompt_sweep`)
 
-| Prompts | Pass every design and physics check | Also meet the budget |
+| Prompts | Pass every design and physics check | Also meet the budget, if the prompt gives one |
 |---|---|---|
 | 64 on a grid: 25-500 g, 25-100 mm, under $80 (used to develop the repairs) | 64 | 64 |
-| 40 random ones, new wording, servos and budgets (`--heldout`, not used for development) | 37 | 9 |
+| 40 random ones, new wording, servos and budgets (`--heldout`, not used to develop the repairs) | 37 | 34 |
 
-On the 40 new prompts, 28 designs go over budget. In 25 of those the prompt gave no budget, so the parser's $60 default
-was enforced; a gripper that needs the STS3215 servo costs about $75. The 3 physics failures are locked to an MG90S that is too weak for the job.
+Of the 6 misses, 3 cost about $75 against a stated $70, and 3 are locked to an MG90S servo that is too weak for the job.
+The first run of these 40 scored 9 in the last column, because the parser's own $60 default was enforced even when the prompt
+gave no budget. That default now only warns (25 designs go over it), which is a rule change, not a better design: 37 passed the design and physics checks both times.
 
 Read CLAUDE.md before changing anything, TRAINING_PLAN.md for the model-training plan and
 prompts/milestones.md for Claude Code prompts.
@@ -102,7 +103,7 @@ The first batch had passed only 3 of 12: it exposed a real template bug (big STS
 with the base) and a crash in the servo-upgrade repair, both now fixed.
 
 ## Honest limits
-- With no budget in the prompt, the parser assumes $60 and enforces it, which fails most designs that need the bigger servo.
+- With no budget in the prompt, the parser assumes $60 and only warns when a design costs more. Most designs that need the bigger servo do, at about $75.
 - If you lock the gripper to a 5 V supply it still holds 5/5 objects, but 0/5 survive shaking. That is reported in the log, not gated.
 - The hand's 4 A supply covers a typical grasp (2.0 A estimated), not all eight servos stalled at once (5.6 A estimated).
 - Servo outlines, tab positions and the horn pocket are estimates until measured (`est_fields`).

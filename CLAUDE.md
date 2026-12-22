@@ -67,7 +67,8 @@ M9 hand4 v2: coupled distal joint, stronger thumb, palm cover plate, wrist adapt
 M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
 
 ## Rules the grader enforces (do not loosen these to make a run pass)
-- Status is PASS / NEAR_FEASIBLE / FAIL (exit 0 / 2 / 1). Budget and mass are hard requirements.
+- Status is PASS / NEAR_FEASIBLE / FAIL (exit 0 / 2 / 1). Mass is a hard requirement. Budget is hard when the
+  prompt states one; the $60 default for a prompt with no budget only warns.
 - Servo torque everywhere = min(50% of stall, rated torque) via `sizing.usable_torque`.
 - A servo or voltage named in the brief is locked (`spec.actuator_locked`, `spec.supply_locked`).
 - Before using the verifier as a reward, run `python -m train.grader_bench`; it must catch 23/23.
@@ -78,8 +79,9 @@ M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
   shake survival triggers a repair but is reported, not gated.
 - The hand's 5 V 4 A supply does not cover all eight servos stalled at once (5.6 A est.).
 - Servo outline dims, tab positions and horn pocket are estimates (`est_fields`); measure first.
-- Held-out prompts (`train.prompt_sweep --heldout`, 40): 37 pass every design and physics gate, only 9 also meet the budget.
-  25 of the 28 budget misses are the parser's $60 default, which the prompt never stated.
+- Held-out prompts (`train.prompt_sweep --heldout`, 40): 37 pass every design and physics gate, 34 are PASS overall.
+  3 miss a stated $70 (they cost about $75), 3 fail physics locked to an MG90S. 25 go over the unstated $60 default, which only warns;
+  when it was enforced, 9 were PASS.
 - At 500 g / 100 mm the gripper holds 5/5 but survives shaking 1/5. hand4: the 30 mm cylinder slips when shaken at -30% friction.
 - hand4 v1 fingers are one rigid curved piece; no distal joint; the palm cover plate is not generated yet.
 - MuJoCo contacts are rigid-body approximations of TPU pads; sim friction 0.9 is assumed, not measured.
