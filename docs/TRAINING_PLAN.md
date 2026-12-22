@@ -372,7 +372,7 @@ very clean, mostly synthetic hardware corpus, then SFT and RL as above.
 - **Ground truth from measurement**: as Rishi measures servos and prints parts, those measurements
   replace catalog estimates in the generator, so every later megadoc inherits the correction.
 
-## 5.5 Order of work (adds milestones M10-M14; prompts in prompts/milestones.md)
+## 5.5 Order of work (adds milestones M10-M14; prompts in docs/milestones.md)
 
 | Milestone | Effect | Cost |
 |---|---|---|

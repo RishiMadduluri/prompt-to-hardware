@@ -32,8 +32,8 @@ Of the 6 misses, 3 cost about $75 against a stated $70, and 3 are locked to an M
 The first run of these 40 scored 9 in the last column, because the parser's own $60 default was enforced even when the prompt
 gave no budget. That default now only warns (25 designs go over it), which is a rule change, not a better design: 37 passed the design and physics checks both times.
 
-Read CLAUDE.md before changing anything, TRAINING_PLAN.md for the model-training plan and
-prompts/milestones.md for Claude Code prompts.
+Read CLAUDE.md before changing anything, docs/TRAINING_PLAN.md for the model-training plan and
+docs/milestones.md for Claude Code prompts.
 
 ## Try it
 
@@ -113,7 +113,7 @@ with the base) and a crash in the servo-upgrade repair, both now fixed.
 - hand4 v1 fingers are rigid curved pieces (no distal joint); its palm cover plate is not generated yet.
 - A servo or voltage named in the brief is locked; if it can't carry the load the run fails or reports near-feasible instead of swapping it.
 - Run status: PASS (exit 0), NEAR_FEASIBLE (exit 2, engineering gates pass but budget or mass is over by at most 15%), FAIL (exit 1).
-- The data-engine numbers above and the surrogate numbers in TRAINING_PLAN.md were measured before the Dec 21 torque, release-check, shake-repair and part-shape changes.
+- The data-engine numbers above and the surrogate numbers in docs/TRAINING_PLAN.md were measured before the Dec 21 torque, release-check, shake-repair and part-shape changes.
 - Live sourcing (`p2h/sourcing.py`) could not be tested from the build sandbox (its proxy blocked
   jlcsearch; no API keys). Prices are from vendor pages read on 2026-12-21.
 - Only two mechanism templates exist; free-form CAD by a model is milestone M5.

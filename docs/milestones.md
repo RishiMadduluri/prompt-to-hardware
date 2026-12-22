@@ -59,7 +59,7 @@ Done when: stats.md exists and the bench file has no overlap with the training s
 
 ## M7: SFT then GRPO pilot
 ```
-Following TRAINING_PLAN.md 3.1-3.2: (a) spec SFT on a small Qwen coder with LoRA using
+Following docs/TRAINING_PLAN.md 3.1-3.2: (a) spec SFT on a small Qwen coder with LoRA using
 hpc3/sft.sbatch; (b) evaluate schema validity and spec accuracy on P2H-Bench; (c) GRPO pilot with
 rewards from p2h gates 0-3 via train/rewards.py (levels computed in order, physics only for the
 top 2 per group). Checkpoint every 30 min (preemptible). Report curves and pass rates.
@@ -69,7 +69,7 @@ Ask me before anything that would cost more than $25 on the cloud.
 ## M8: computer-use stage A
 ```
 Build a screen-reading dataset: save supplier pages and datasheet tables as screenshots, label
-the field schema in TRAINING_PLAN.md 3.4 (servo / controller / power), and render synthetic
+the field schema in docs/TRAINING_PLAN.md 3.4 (servo / controller / power), and render synthetic
 variants with random layouts. Fine-tune a small open VLM to output the schema JSON. Evaluate
 field F1 on held-out real pages. The environment must have no login, cart or checkout actions.
 ```
@@ -84,7 +84,7 @@ adapter. Keep all gates passing; report mass against the 250 g SO-101 budget in 
 
 ## M10: fast verifier and design cache
 ```
-Read TRAINING_PLAN.md section 5. Replace checks.interference with a mesh path: tessellate each part
+Read docs/TRAINING_PLAN.md section 5. Replace checks.interference with a mesh path: tessellate each part
 once, place with 4x4 transforms (see train/bench_verifier.py), intersect with manifold3d. Keep the
 OpenCascade path as a fallback and add a test that both agree on collide/no-collide for 10 random
 designs. Add an on-disk cache keyed by a canonical hash of (spec, overrides, code version).

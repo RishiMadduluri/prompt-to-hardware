@@ -5,7 +5,7 @@ One prompt -> a buildable device: typed spec, mechanism synthesis, parametric CA
 STEP/STL), printability and interference checks, MuJoCo physics tests, BOM with sourced prices,
 wiring diagram, firmware, assembly guide. Two working templates: `gripper2` (two coupled-finger
 gripper) and `hand4` (AmazingHand-style 3 fingers + thumb, 2 servos per finger in a
-differential). Owner: Rishi (UCI CS + math). Training plan: TRAINING_PLAN.md.
+differential). Owner: Rishi (UCI CS + math). Training plan: docs/TRAINING_PLAN.md.
 
 ## Ground rules for any agent working here
 - **Never order, buy, check out or log in to a store.** Sourcing is price/stock lookup only.
@@ -54,7 +54,7 @@ python -m p2h.datagen --n 200 --out data/gripper.jsonl          # fast, no physi
 python -m p2h.datagen --n 50 --physics --out data/gripper_phys.jsonl
 ```
 
-## Milestones (prompts for each are in prompts/milestones.md)
+## Milestones (prompts for each are in docs/milestones.md)
 M1 Reproduce both runs on your Mac and print one gripper finger to check the horn pocket.
 M2 Measure your servos (body, tabs, shaft offset, horn) and replace every `est_fields` entry.
 M3 Physical gripper: print, assemble, run the acceptance test; log sim vs real per object.
@@ -64,7 +64,7 @@ M6 Data engine at scale on HPC3 (20k fast + 2k physics) and P2H-Bench v0.
 M7 Spec SFT + trajectory SFT (small model), then a GRPO pilot on gates 0-3.
 M8 Computer-use stage A: supplier-page and datasheet field extraction.
 M9 hand4 v2: coupled distal joint, stronger thumb, palm cover plate, wrist adapter for the SO-101.
-M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
+M10-M14 RL and mid-training efficiency work: see docs/TRAINING_PLAN.md section 5.
 
 ## Rules the grader enforces (do not loosen these to make a run pass)
 - Status is PASS / NEAR_FEASIBLE / FAIL (exit 0 / 2 / 1). Mass is a hard requirement. Budget is hard when the

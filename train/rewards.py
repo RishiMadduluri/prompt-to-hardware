@@ -5,7 +5,7 @@ Level 1  agrees with the brief (template, payload, object size, named servo, bud
          the rule parser on the brief, which is exact for the quantities it recognises
 Level 2  the p2h pipeline passes torque, DFM and interference gates (CPU, ~10 s)
 Level 3  the MuJoCo grasp suite passes (CPU, ~60 s) - computed only for the top-k of a group
-Each level is computed only if the one below passed (hierarchical; see TRAINING_PLAN.md 3.2).
+Each level is computed only if the one below passed (hierarchical; see docs/TRAINING_PLAN.md 3.2).
 Returned as (level_reached, score in [0, 4], details).
 """
 from __future__ import annotations
