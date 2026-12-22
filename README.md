@@ -1,4 +1,4 @@
-# prompt-to-hardware (p2h)
+# Prompt to Hardware (p2h)
 
 This project attempts to take a prompt and convert it into buildable hardware.
 
