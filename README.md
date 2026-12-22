@@ -1,6 +1,6 @@
 # prompt-to-hardware (p2h)
 
-**One sentence in, buildable hardware out.** Describe a gripper or a robot hand, and p2h designs it, tests it in physics, and fixes what fails.
+This project attempts to take a prompt and convert it into buildable hardware.
 
 ![The agent repairs a gripper that drops its object, builds a four-finger hand, and designs grippers for 64 prompts](docs/media/preview.gif)
 
