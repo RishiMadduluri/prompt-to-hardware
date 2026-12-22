@@ -1,17 +1,26 @@
 # prompt-to-hardware (p2h)
 
-One prompt in, a buildable device out: typed spec -> mechanism synthesis -> parametric CAD
-(STEP + STL) -> printability, strength and interference checks -> MuJoCo physics tests ->
-BOM with sourced prices -> wiring diagram -> firmware -> assembly guide. Every stage writes
-numbers; any failed gate triggers a repair and another iteration.
+**One sentence in, buildable hardware out.** p2h sizes the motors, synthesizes the linkage, draws the CAD
+(STEP + STL), checks printability, strength and overlaps, tests grasps in MuJoCo, repairs what fails, and
+writes the parts list, wiring, firmware and assembly guide.
 
-![45-second demo, shown at 2x: the gripper prompt, two failed torque checks and their repairs, CAD, grasp tests, parts list](demo/gripper_demo.gif)
+![Film preview: the generated gripper and hand, a repair that stops a dropped object, and 15 physics trials](docs/media/preview.gif)
 
-Full-speed video: [demo/gripper_demo.mp4](demo/gripper_demo.mp4), made from a real run by `demo/make_demo.py`.
+**[Watch the film](docs/media/p2h_film.mp4)** (about 50 s, no sound) or open `docs/index.html` for the project page with a 3D viewer of the parts.
+Grasps and hand motion in the film are replayed from the simulator, and every number is read from the run files.
 **Everything here is simulation: nothing has been printed or built yet.**
 
-Built on 2026-12-21 in a Linux container (CPU only) and re-run the same day on an Apple silicon Mac with the same results. Read CLAUDE.md before changing
-anything, TRAINING_PLAN.md for the model-training plan, prompts/milestones.md for Claude Code prompts.
+| | Two-finger gripper | Four-finger hand |
+|---|---|---|
+| Prompt | 100 g, up to 60 mm, MG90S, under $50 | "Amazing Hand style", 150 g bottle |
+| Verdict | PASS | PASS |
+| Objects held | 5/5, also at -30% friction | 4/4, 3/4 at -30% friction |
+| Survives shaking | 5/5 | not tested |
+| Parts cost | $45.12 | $176.32 |
+| Estimated mass | 76 g | 238 g |
+
+Read CLAUDE.md before changing anything, TRAINING_PLAN.md for the model-training plan and
+prompts/milestones.md for Claude Code prompts.
 
 ## Try it
 
@@ -19,12 +28,13 @@ anything, TRAINING_PLAN.md for the model-training plan, prompts/milestones.md fo
 pip install build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest   # + graphviz for the wiring PNG
 python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S, under \$40" --out runs/gripper
 python -c "from pathlib import Path; from p2h.hand_agent import run_hand; run_hand('design an Amazing Hand style robot hand that can pick up a 150 g bottle', Path('runs/hand4'))"
-pytest -q                        # 12 fast tests, ~10 s
+pytest -q                        # 14 fast tests, ~10 s
 pytest -q -m slow                # both end-to-end runs, ~3 min
 python -m p2h.datagen --n 20 --out data/test.jsonl      # synthetic training data (add --physics for MuJoCo)
 python -m train.rewards          # demo of the tiered RL reward on four specs
-python demo/make_demo.py         # rebuild the demo video (needs ffmpeg)
 ```
+Rebuild the film (Blender 5 and ffmpeg; about an hour on an M3 Pro): see `demo/film/README.md`.
+
 To have an LLM write the spec instead of the rule parser: give Claude Code `prompts/spec_prompt.md`
 plus your brief, save its JSON as `spec.json`, then `python -m p2h --spec spec.json --out runs/x`.
 `--llm` uses Claude for repairs when `ANTHROPIC_API_KEY` is set.
@@ -42,20 +52,20 @@ ASSEMBLY.md                                          step-by-step build guide wi
 
 ## Results from this build
 
-**gripper2** ("two-finger gripper, 100 g, objects to 60 mm, MG90S, under $40"), 37 s, 3 iterations.
-Result: **NEAR-FEASIBLE** (exit code 2), because the budget is a hard requirement and the pack costs $40.43.
-1. Torque gate failed at 5 V (margin 0.75) -> repair: run the MG90S at 6 V (no cost) -> margin 0.89.
+**gripper2** ("two-finger gripper, 100 g, objects to 60 mm, MG90S, under $40"), 39 s, 4 iterations.
+Result: **NEAR-FEASIBLE** (exit code 2), because the budget is a hard requirement and the pack costs $45.12.
+The same brief with "under $50" is a PASS.
+1. Torque gate failed at 5 V (margin 0.75) -> repair: run the MG90S at 6 V -> margin 0.89.
 2. Torque gate failed again -> repair: TPU fingertip pads (needed friction drops) -> margin 1.60.
-3. Engineering gates pass: four-bar couples the distal at 0.83x the proximal angle (transmission
-   angle >= 37 deg); all parts printable; no solid overlaps at open, half and closed; open gap 72 mm
-   clears the 60 mm object with margin; fingertips meet at 22 deg (firmware clamps there); MuJoCo holds
-   5/5 objects (cylinders 20/40/60 mm, 40 mm sphere, 32 mm box, 100 g) at nominal, half timestep and
-   -30% friction, and each falls when released. **Shake test: only 1/5 survive** at the conservative
-   MG90S torque (it was 5/5 at the old, optimistic torque). Build-pack checks all pass.
-   Budget gate: $40.43 vs $40 (1.1% over; the supply $14.95 and screw kit $10 drive it). 81 g.
+3. All 5 objects held, but only 2/5 survived shaking -> repair: fingers 12% shorter -> margin 1.82, **5/5 survive**.
+4. Engineering gates pass: four-bar couples the distal at 0.81x the proximal angle; all parts printable; no
+   solid overlaps at open, half and closed; open gap 72 mm clears the 60 mm object; fingertips meet at 26 deg
+   (firmware clamps there); MuJoCo holds 5/5 objects (cylinders 20/40/60 mm, 40 mm sphere, 32 mm box, 100 g) at
+   nominal, half timestep and -30% friction, and each falls when released. Build-pack checks all pass.
+   Budget gate: $45.12 vs $40 (12.8% over; the 6 V supply $19.75 and screw kit $10 drive it). 76 g.
    The brief named the MG90S, so the agent may not swap it for a stronger servo.
 
-**hand4** ("Amazing Hand style hand, 150 g"), about 3 min: 3 fingers + opposed thumb, 8 x Feetech
+**hand4** ("Amazing Hand style hand, 150 g"), about 4 min: 3 fingers + opposed thumb, 8 x Feetech
 SCS0009 simulated at their rated 0.75 kgf·cm (not 50% of stall), two pushrods with ball links per
 finger (both push = flex, opposite = abduct). Result: **PASS**.
 - Layout synthesis ranks collision-free layouts first. At full finger length the best collision-free
@@ -64,12 +74,14 @@ finger (both push = flex, opposite = abduct). Result: **PASS**.
 - Workspace: flexion 0-90 deg, abduction +/-20 deg; neighbours stay clear at +/-20 deg.
 - Closed-loop MuJoCo with real rods, ball joints and connect constraints validates the firmware IK.
 - Grasps (150 g): cylinders 30, 50 and 70 mm and a 50 mm sphere all held; 3 of 4 also at -30% friction.
-- BOM $175.42 (SCS0009 sold out / pre-order on the page read), 193 g.
+- A chassis plate joins the two palm blocks: 8 screws, each placed only where the palm is solid, and checked against every rod, horn and servo.
+- BOM $176.32 (SCS0009 sold out / pre-order on the page read), 238 g.
 
-**Grader test bench** (`python -m train.grader_bench`, ~2 min): 20 deliberately broken designs and 3
-known-good controls. First run caught 16/20; the 4 misses were specs that quietly loosened the brief
+**Grader test bench** (`python -m train.grader_bench`, ~2 min): 21 deliberately broken designs and 3
+known-good controls. The first run had 20 and caught 16; the 4 misses were specs that quietly loosened the brief
 (narrower object range, higher mass limit, bigger printer bed, budget made soft) and they scored a full
-pass. With no-loosening checks in `train/rewards.py`: 20/20 caught, 3/3 controls pass.
+pass. With no-loosening checks in `train/rewards.py`: all caught. A later case, a 5 V supply
+in the parts list of a 6 V design, exposed a missing check and is now caught too: 21/21, 3/3 controls pass.
 
 **Data engine**: 16 random gripper briefs in fast mode (no physics) all passed the CAD gates after
 repairs, 8-15 s each; 6 more with physics all passed, holding 30/30 test objects (25-60 s each).
@@ -77,14 +89,15 @@ The first batch had passed only 3 of 12: it exposed a real template bug (big STS
 with the base) and a crash in the servo-upgrade repair, both now fixed.
 
 ## Honest limits
-- The gripper is sized and simulated at 6 V, but the only supply in the catalog (and so in its parts list) is 5 V. Run at 5 V, the same design holds only 1/5 objects, so it needs a 6 V supply. No gate checks this yet.
+- If you lock the gripper to a 5 V supply it still holds 5/5 objects, but 0/5 survive shaking. That is reported in the log, not gated.
+- The hand's 4 A supply covers a typical grasp (2.0 A estimated), not all eight servos stalled at once (5.6 A estimated).
 - Servo outlines, tab positions and the horn pocket are estimates until measured (`est_fields`).
 - Sim is rigid-body MuJoCo; TPU friction 0.9 is assumed. Penetration > 1.5 mm counts as a failure.
 - Small spheres (~22 mm) slip out of the gripper's pinch; in hand4 the three fingers overpower the thumb, so objects tilt.
-- hand4 v1 fingers are rigid curved pieces (no distal joint); its palm cover plate and bridge are placeholders.
+- hand4 v1 fingers are rigid curved pieces (no distal joint); its palm cover plate is not generated yet.
 - A servo or voltage named in the brief is locked; if it can't carry the load the run fails or reports near-feasible instead of swapping it.
 - Run status: PASS (exit 0), NEAR_FEASIBLE (exit 2, engineering gates pass but budget or mass is over by at most 15%), FAIL (exit 1).
-- The data-engine numbers above and the surrogate numbers in TRAINING_PLAN.md were measured before the Dec 21 torque and release-check fixes.
+- The data-engine numbers above and the surrogate numbers in TRAINING_PLAN.md were measured before the Dec 21 torque, release-check, shake-repair and part-shape changes.
 - Live sourcing (`p2h/sourcing.py`) could not be tested from the build sandbox (its proxy blocked
   jlcsearch; no API keys). Prices are from vendor pages read on 2026-12-21.
 - Only two mechanism templates exist; free-form CAD by a model is milestone M5.

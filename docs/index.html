@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prompt-to-hardware</title>
+<meta name="description" content="One sentence in, buildable robot hardware out: CAD, physics tests, parts list, wiring and firmware.">
+<style>
+:root{--bg:#111317;--panel:#191c21;--line:#2b3038;--ink:#f4f4f2;--mid:#b3b8c1;--dim:#8d939e;--hot:#ff7a28;--ok:#5cd68c;--bad:#ff6f66;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:0 24px 96px}
+h1{font-size:clamp(40px,7vw,84px);line-height:1.02;letter-spacing:-.035em;margin:0 0 22px;font-weight:700;text-wrap:balance}
+h1 span{color:var(--hot)}
+h2{font-size:clamp(27px,3.6vw,40px);line-height:1.14;letter-spacing:-.022em;margin:0 0 14px;font-weight:650;text-wrap:balance}
+p{margin:0 0 16px;color:var(--mid);max-width:66ch}
+a{color:var(--hot);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,video:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{padding:72px 0 34px}
+header p{font-size:20px}
+.by{font-size:15px;color:var(--dim)}
+section{margin-top:104px}
+video{display:block;width:100%;height:auto;border-radius:10px;background:#000}
+#viewer{position:relative;margin-top:26px;background:radial-gradient(ellipse at 50% 38%,#30353e 0,#191c21 62%);border-radius:10px;overflow:hidden}
+#viewer canvas{display:block;width:100%;height:min(66vh,620px);cursor:grab;touch-action:pan-y}
+#viewer canvas:active{cursor:grabbing}
+.tabs{position:absolute;top:16px;left:16px;display:flex;gap:6px}
+.tabs button{font:600 15px var(--sans);color:var(--mid);background:#0d0f12b8;border:1px solid var(--line);border-radius:7px;padding:9px 15px;cursor:pointer}
+.tabs button[aria-pressed=true]{color:#17120e;background:var(--hot);border-color:var(--hot)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:14px 34px;padding:16px 22px 20px;border-top:1px solid var(--line)}
+.ctl label{display:grid;grid-template-columns:1fr auto;font-size:15px;color:var(--mid)}
+.ctl output{font-family:var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--hot);margin:8px 0 0;height:22px}
+.steps{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;grid-template-columns:210px 1fr;gap:26px;padding:17px 0;border-bottom:1px solid var(--line);color:var(--mid)}
+.steps b{color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:1.45fr 1fr;gap:40px;align-items:center;margin-top:24px}
+.two>*{min-width:0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:11px 18px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:14px}
+td:not(:first-child){font-family:var(--mono);font-size:15px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.limits{margin:18px 0 0;padding-left:20px;color:var(--mid);max-width:74ch}.limits li{margin-bottom:9px}
+pre{background:var(--panel);border-radius:10px;padding:20px 22px;overflow-x:auto;font:14.5px/1.7 var(--mono);color:var(--ink);margin:20px 0 0}
+footer{margin-top:104px;padding-top:22px;border-top:1px solid var(--line);font-size:15px}
+footer p{color:var(--dim)}
+@media (max-width:760px){header{padding-top:44px}section{margin-top:76px}.two{grid-template-columns:1fr;gap:26px}.steps li{grid-template-columns:1fr;gap:3px}.ctl{grid-template-columns:1fr}main{padding:0 16px 64px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>One sentence in. <span>Buildable hardware out.</span></h1>
+<p>Describe a gripper or a robot hand. prompt-to-hardware sizes the motors, designs the linkage, draws the CAD, tests it in physics, repairs what fails, and writes the parts list, wiring, firmware and assembly guide.</p>
+<p class="by">Rishi Madduluri. Every result here is simulated; nothing has been printed yet.</p>
+</header>
+<video controls muted playsinline autoplay loop preload="metadata" poster="media/poster.jpg" src="media/p2h_film.mp4" aria-label="Film of the pipeline designing, repairing and testing a gripper and a four-finger hand. No sound."></video>
+
+<section>
+<h2>Turn the generated design around</h2>
+<p>These are the CAD parts the agent exported, not a mock-up. Screws and servos are drawn at catalog size. Drag to rotate.</p>
+<div id="viewer">
+<canvas aria-label="Interactive 3D model of the generated hardware"></canvas>
+<div class="tabs"><button data-model="gripper" aria-pressed="true">Gripper</button><button data-model="hand" aria-pressed="false">Four-finger hand</button></div>
+<div class="ctl">
+<label><span data-ui="motionLabel">Close the fingers</span><output data-ui="motionOut">0°</output><input data-ui="motion" type="range" min="0" max="1000" value="0"></label>
+<label><span>Pull it apart</span><output></output><input data-ui="explode" type="range" min="0" max="1000" value="0"></label>
+</div>
+</div>
+</section>
+
+<section>
+<h2>What happens after the sentence</h2>
+<ol class="steps">
+<li><b>Write a typed spec</b><span>Payload, object sizes, servo, budget. If you name a servo or a voltage, the agent may not swap it.</span></li>
+<li><b>Size and synthesize</b><span>Grip force sets torque. A grid search picks the four-bar linkage that curls the fingertip.</span></li>
+<li><b>Draw the parts</b><span>Parametric solids, exported as STEP and STL, with left and right copies.</span></li>
+<li><b>Check them</b><span>Printability, wall thickness, strength, overlaps through the whole motion, and whether the parts list matches the design.</span></li>
+<li><b>Test in physics</b><span>MuJoCo closes, lifts, holds, shakes and releases each object, then repeats at half the time step and with 30% less friction.</span></li>
+<li><b>Repair and repeat</b><span>A failed check triggers the cheapest fix first, then the whole loop runs again.</span></li>
+</ol>
+</section>
+
+<section>
+<h2>It found its own weak grip and fixed it</h2>
+<div class="two">
+<video muted playsinline autoplay loop preload="metadata" src="media/before_after.mp4" aria-label="Left: the earlier design drops a cylinder when shaken. Right: the repaired design holds it."></video>
+<div>
+<p>Same 100 g cylinder, same shake, 30% less friction. The first version that passed the torque check (left) drops it. The agent shortened the fingers by 12%, which adds grip force at no cost, and the new version (right) holds.</p>
+<div class="wrap"><table>
+<tr><th>Design</th><th>Torque margin</th><th>Survives shaking</th></tr>
+<tr><td>First sizing, 5 V</td><td class="bad">0.75</td><td>not run</td></tr>
+<tr><td>6 V supply</td><td class="bad">0.89</td><td>not run</td></tr>
+<tr><td>Soft fingertip pads</td><td class="ok">1.60</td><td class="bad">2 of 5</td></tr>
+<tr><td>Fingers 12% shorter</td><td class="ok">1.82</td><td class="ok">5 of 5</td></tr>
+</table></div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>The same pipeline builds a hand</h2>
+<div class="two">
+<video muted playsinline autoplay loop preload="metadata" src="media/hand.mp4" aria-label="The generated four-finger hand curling, spreading and closing in simulation."></video>
+<div>
+<p>Three fingers and a thumb, eight servos. Each finger hangs on two rods: push both to curl it, push them in opposite directions to swing it sideways. The idea comes from Pollen Robotics' AmazingHand.</p>
+<p>It holds all four 150 g test objects in simulation, and three of four with 30% less friction.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Results</h2>
+<div class="wrap"><table>
+<tr><th></th><th>Two-finger gripper</th><th>Four-finger hand</th></tr>
+<tr><td>Prompt asks for</td><td>100 g, up to 60 mm, under $50</td><td>150 g bottle</td></tr>
+<tr><td>Verdict</td><td class="ok">all checks pass</td><td class="ok">all checks pass</td></tr>
+<tr><td>Objects held</td><td>5 of 5</td><td>4 of 4</td></tr>
+<tr><td>Held with 30% less friction</td><td>5 of 5</td><td>3 of 4</td></tr>
+<tr><td>Parts cost</td><td>$45.12</td><td>$176.32</td></tr>
+<tr><td>Estimated mass</td><td>76 g</td><td>238 g</td></tr>
+</table></div>
+<p style="margin-top:20px">Ask for the same gripper under $40 and the run does not pretend: it reports a near miss at $45.12 and lists what drives the cost. A separate bench feeds the checker 21 deliberately broken designs. It rejects all 21 and accepts all three good ones.</p>
+</section>
+
+<section>
+<h2>What is not proven yet</h2>
+<ul class="limits">
+<li>No part has been printed. Fits, friction and strength still need a real build.</li>
+<li>Some servo dimensions and prices are estimates, and are marked that way in the parts list.</li>
+<li>Pad friction (0.9) is assumed, not measured.</li>
+<li>The hand's fingers are single rigid pieces, and its three fingers overpower the thumb, so objects tilt.</li>
+<li>It knows two kinds of mechanism. It cannot invent a new one yet.</li>
+</ul>
+</section>
+
+<section>
+<h2>Run it</h2>
+<pre>pip install build123d mujoco trimesh manifold3d rtree matplotlib imageio pytest
+python -m p2h "a simple two-finger gripper that can lift 100 g objects up to 60 mm wide, MG90S, under \$50" --out runs/gripper</pre>
+</section>
+<footer><p>CAD with build123d, physics with MuJoCo, film rendered in Blender, viewer built on three.js. Film motion of the grasps and the hand is replayed from the simulator.</p></footer>
+</main>
+<script src="models.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

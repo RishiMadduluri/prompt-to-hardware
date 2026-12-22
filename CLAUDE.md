@@ -36,6 +36,8 @@ train/gate_data.py gate outcomes + per-gate cost on policy-like specs
 train/surrogate.py cascade cost model + learned physics stand-in (tested on 130 samples)
 train/soft_reward.py uncertainty-aware soft rewards
 train/bench_verifier.py mesh vs B-rep interference benchmark (64x, same answers)
+demo/film/         film: scenes.py (replays graded trials) -> shots.py (Blender) -> edit.py; web.py packs docs/ viewer data
+docs/              project page + 3D viewer (open docs/index.html)
 tests/             pytest (fast by default; `-m slow` for end-to-end)
 hpc3/, cloud/      Slurm + Apptainer and Modal scripts
 ```
@@ -67,16 +69,16 @@ M10-M14 RL and mid-training efficiency work: see TRAINING_PLAN.md section 5.
 - Status is PASS / NEAR_FEASIBLE / FAIL (exit 0 / 2 / 1). Budget and mass are hard requirements.
 - Servo torque everywhere = min(50% of stall, rated torque) via `sizing.usable_torque`.
 - A servo or voltage named in the brief is locked (`spec.actuator_locked`, `spec.supply_locked`).
-- Before using the verifier as a reward, run `python -m train.grader_bench`; it must catch 20/20.
+- Before using the verifier as a reward, run `python -m train.grader_bench`; it must catch 21/21.
   Add a bench case for every new loophole you find.
 
 ## Known limits (keep this list honest)
-- At the conservative MG90S torque the gripper holds all test objects but only 1 of 5 survives the shake test.
-- The repair rules can raise the supply to 6 V, but the catalog only has a 5 V supply; no gate compares them yet
-  (at 5 V the MG90S gripper holds 1/5).
+- With the shake repair (fingers 12% shorter) the 6 V gripper holds and survives shaking 5/5. Locked to 5 V it holds 5/5 but survives 0/5;
+  shake survival triggers a repair but is reported, not gated.
+- The hand's 5 V 4 A supply does not cover all eight servos stalled at once (5.6 A est.).
 - Servo outline dims, tab positions and horn pocket are estimates (`est_fields`); measure first.
 - Small spheres (about 22 mm) slip out of the two-finger pinch; hand4's thumb is overpowered by
   the three fingers (objects tilt in the hand).
-- hand4 v1 fingers are one rigid curved piece; no distal joint; palm cover plate and bridge are placeholders.
+- hand4 v1 fingers are one rigid curved piece; no distal joint; the palm cover plate is not generated yet.
 - MuJoCo contacts are rigid-body approximations of TPU pads; sim friction 0.9 is assumed, not measured.
 - Live sourcing adapters were not reachable from the build sandbox; prices come from pages read on 2026-12-21.
