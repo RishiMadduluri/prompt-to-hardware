@@ -164,9 +164,14 @@ with the base) and a crash in the servo-upgrade repair, both now fixed.
 - Only two mechanism templates exist; free-form CAD by a model is milestone M5.
 - Nothing is ever ordered. Lookups only.
 
-## More
+## Related work and inspirations
 
-Read CLAUDE.md before changing anything, docs/TRAINING_PLAN.md for the model-training plan and docs/milestones.md for Claude Code prompts.
-Grasps and hand motion in the film are replayed from the simulator, and every number in it is read from the run files.
+- [AmazingHand](https://github.com/pollen-robotics/AmazingHand) (Pollen Robotics): the idea of driving each finger with two rods comes from this open-source hand.
+- [RoboBuilder](https://arxiv.org/abs/2611.23855): agentic robot co-design with real-world video feedback.
+- [AGCCD](https://arxiv.org/abs/2612.23116): agents that design a gripper and its controller together.
+- [DeciCAD](https://arxiv.org/abs/2610.21755): CAD agents that choose typed actions instead of writing free-form code.
+- [PhyCAD](https://arxiv.org/abs/2611.09401): text-to-CAD trained with physics-aware, hierarchical rewards.
+
+Built with [build123d](https://github.com/gumyr/build123d), [MuJoCo](https://mujoco.org), [Blender](https://www.blender.org) and [three.js](https://threejs.org).
 
 All visuals and parts of the code were made with the help of Claude.
